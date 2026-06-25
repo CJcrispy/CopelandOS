@@ -1,0 +1,29 @@
+# Compiled output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Env files (secrets)
+.env
+.env.*
+!.env.example
+
+# Docker
+docker-compose.override.yml
