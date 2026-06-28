@@ -1,0 +1,37 @@
+# Local development — default profile (spring.profiles.default=dev)
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/copelandos}
+    username: ${DATABASE_USERNAME:copelandos}
+    password: ${DATABASE_PASSWORD:copelandos}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    root: INFO
+    com.copelandos: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+
+copelandos:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-must-be-at-least-32-chars!!}
+
+  owner:
+    bootstrap-enabled: ${OWNER_BOOTSTRAP_ENABLED:true}
+    username: ${OWNER_USERNAME:chris}
+    email: ${OWNER_EMAIL:owner@copelandos.local}
+    display-name: ${OWNER_DISPLAY_NAME:Owner}
+    password: ${OWNER_INITIAL_PASSWORD:ChangeMeImmediately1!}
+
+  security:
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:5173

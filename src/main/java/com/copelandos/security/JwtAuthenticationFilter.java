@@ -64,6 +64,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     jwtService.extractUsername(claims)
             );
 
+            if (!principal.isEnabled() || !principal.isAccountNonLocked()) {
+                log.debug("JWT rejected for disabled or locked account: {}", principal.getUsername());
+                SecurityContextHolder.clearContext();
+                return;
+            }
+
+            if (!jwtService.isTokenVersionValid(claims, principal.getTokenVersion())) {
+                log.debug("JWT rejected due to token version mismatch: {}", principal.getUsername());
+                SecurityContextHolder.clearContext();
+                return;
+            }
+
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     principal,
                     null,

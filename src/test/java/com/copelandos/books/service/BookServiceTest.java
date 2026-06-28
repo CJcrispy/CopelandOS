@@ -8,6 +8,7 @@ import com.copelandos.books.entity.BookGenre;
 import com.copelandos.books.entity.ReadingStatus;
 import com.copelandos.books.mapper.BookMapper;
 import com.copelandos.books.repository.BookRepository;
+import com.copelandos.common.audit.AuditService;
 import com.copelandos.common.enums.Visibility;
 import com.copelandos.common.exception.ResourceNotFoundException;
 import com.copelandos.common.service.OwnedContentAccessHelper;
@@ -41,6 +42,9 @@ class BookServiceTest {
 
     @Mock
     private OwnedContentAccessHelper accessHelper;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private BookService bookService;

@@ -26,6 +26,7 @@ public class PasswordChangeFilter extends OncePerRequestFilter {
 
     private static final Set<String> ALLOWED_PATHS = Set.of(
             "/api/auth/login",
+            "/api/auth/refresh",
             "/api/auth/change-password"
     );
 

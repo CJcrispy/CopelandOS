@@ -1,11 +1,11 @@
+# Shared defaults — activate a profile: dev (local), prod (deployment), test (automated tests)
 spring:
   application:
     name: copeland-os
+  profiles:
+    default: dev
 
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/copelandos}
-    username: ${DATABASE_USERNAME:copelandos}
-    password: ${DATABASE_PASSWORD:copelandos}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -23,24 +23,45 @@ spring:
     baseline-on-migrate: true
 
 server:
-  port: ${SERVER_PORT:8080}
   error:
     include-message: never
     include-binding-errors: never
 
-logging:
-  level:
-    root: INFO
-    com.copelandos: INFO
-    org.springframework.web: INFO
-    org.hibernate.SQL: WARN
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+      probes:
+        enabled: true
+    info:
+      enabled: true
+  health:
+    diskspace:
+      enabled: true
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: CopelandOS family management platform
 
 copelandos:
+  jwt:
+    access-token-expiration-seconds: ${JWT_ACCESS_TOKEN_EXPIRATION_SECONDS:${JWT_EXPIRATION_SECONDS:900}}
+    refresh-token-expiration-seconds: ${JWT_REFRESH_TOKEN_EXPIRATION_SECONDS:604800}
+
   security:
     cors:
-      allowed-origins:
-        - http://localhost:3000
-        - http://localhost:5173
       allowed-methods:
         - GET
         - POST
@@ -51,17 +72,25 @@ copelandos:
       allowed-headers:
         - "*"
       allow-credentials: true
-
-  jwt:
-    secret: ${JWT_SECRET:change-me-in-production-use-at-least-256-bits-for-hmac-sha256}
-    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
-
-  owner:
-    bootstrap-enabled: ${OWNER_BOOTSTRAP_ENABLED:true}
-    username: ${OWNER_USERNAME:chris}
-    email: ${OWNER_EMAIL:owner@copelandos.local}
-    display-name: ${OWNER_DISPLAY_NAME:Owner}
-    password: ${OWNER_INITIAL_PASSWORD:changeMeImmediately}
+    login-rate-limit:
+      enabled: ${LOGIN_RATE_LIMIT_ENABLED:true}
+      max-attempts: ${LOGIN_RATE_LIMIT_MAX_ATTEMPTS:20}
+      window-seconds: ${LOGIN_RATE_LIMIT_WINDOW_SECONDS:60}
+    headers:
+      content-security-policy: "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+      frame-options-deny: true
+      content-type-options: true
+      referrer-policy: strict-origin-when-cross-origin
+      permissions-policy: "camera=(), microphone=(), geolocation=()"
+      hsts-enabled: ${HSTS_ENABLED:false}
+      hsts-max-age-seconds: 31536000
+      hsts-include-sub-domains: true
+    password-policy:
+      min-length: 12
+      require-uppercase: true
+      require-lowercase: true
+      require-digit: true
+      require-special-character: true
 
   lockout:
     max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}

@@ -11,26 +11,46 @@ A modular monolith backend for family management — DDD, feature-based packages
 ```
 com.copelandos
 ├── auth          # Login, password change, OWNER bootstrap
-├── users         # User, Role, Permission entities
+├── users         # User administration (OWNER for mutations)
 ├── security      # JWT filter, authorization, ownership checks
 ├── common        # BaseEntity, OwnedEntity, Visibility, audit, exceptions
-├── books         # Sample owned-entity module (pattern for future modules)
+├── books         # Book collection module
+├── games         # Game collection module
+├── recipes       # Cookbook module
 └── project       # Projects, tasks, and labels
 ```
 
 ## Run locally
+
+Uses the **dev** profile by default (`spring.profiles.default=dev`).
 
 ```bash
 docker compose up db -d
 .\mvnw.cmd spring-boot:run
 ```
 
+For the full containerized production stack, see [Production deployment (Docker)](#production-deployment-docker).
+
+Optional overrides via environment variables (see [Configuration](#configuration) below).
+
+## Spring profiles
+
+| Profile | Purpose | Activate |
+|---------|---------|----------|
+| **dev** | Local development (default) | Automatic, or `SPRING_PROFILES_ACTIVE=dev` |
+| **prod** | Production deployment | `SPRING_PROFILES_ACTIVE=prod` |
+| **test** | Automated tests | `@ActiveProfiles("test")` in tests |
+
+Profile files: `application.yml` (shared), `application-dev.yml`, `application-prod.yml`, `application-test.yml`.
+
+Secrets and environment-specific values live in profiles — **never commit `.env`** (use `.env.example` as a template).
+
 ## Authentication
 
 **`POST /api/auth/login`** (public)
 
 ```json
-{ "username": "chris", "password": "changeMeImmediately" }
+{ "username": "chris", "password": "ChangeMeImmediately1!" }
 ```
 
 **Response:**
@@ -39,7 +59,9 @@ docker compose up db -d
 {
   "accessToken": "...",
   "tokenType": "Bearer",
-  "expiresIn": 3600
+  "expiresIn": 900,
+  "refreshToken": "...",
+  "refreshExpiresIn": 604800
 }
 ```
 
@@ -59,9 +81,18 @@ Authorization: Bearer <accessToken>
 | GET | `/api/books/**` |
 | GET | `/api/games/**` |
 | GET | `/api/recipes/**` |
-| GET | `/api/hobbies/**` |
 
-All other routes require a valid JWT (including `/api/projects/**` — guests cannot access projects).
+All other routes require a valid JWT (including `/api/projects/**` and `/api/users/**`).
+
+## Users (`/api/users`)
+
+| Method | Path | Who |
+|--------|------|-----|
+| GET | `/api/users` | Authenticated |
+| GET | `/api/users/{id}` | Authenticated |
+| POST | `/api/users` | **OWNER** only |
+| PATCH | `/api/users/{id}` | **OWNER** only |
+| DELETE | `/api/users/{id}` | **OWNER** only |
 
 ## Projects (`/api/projects`)
 
@@ -113,23 +144,204 @@ Public GET for guests. **Create with title only** — defaults: `PRIVATE`, empty
 
 Content entities extend `OwnedEntity` (has `owner`). Services call `OwnershipAuthorizationService.assertCanModify()` before update/delete. Visibility (`PUBLIC`, `FAMILY`, `PRIVATE`) controls read access via `VisibilityAuthorizationService`.
 
-## Bootstrap (`application.yml`)
+## Bootstrap OWNER account
 
-```yaml
-copelandos:
-  owner:
-    username: chris
-    password: changeMeImmediately
-```
+On first startup, when `OWNER_BOOTSTRAP_ENABLED=true` and no OWNER exists, the app creates one account from environment variables.
 
-Creates one OWNER on first startup if none exists. Password must be changed on first login.
+**Development** defaults (`application-dev.yml`): username `chris`, password `ChangeMeImmediately1!` — change on first login.
+
+**Production:** set `OWNER_BOOTSTRAP_ENABLED=true` only for the **initial** deployment, provide `OWNER_USERNAME`, `OWNER_EMAIL`, `OWNER_DISPLAY_NAME`, and `OWNER_INITIAL_PASSWORD`, then set `OWNER_BOOTSTRAP_ENABLED=false` on all subsequent deploys.
 
 ## Authorization in code
 
+User mutations use `@PreAuthorize` with the `authz` bean. Content modules enforce ownership in services:
+
 ```java
-@PreAuthorize("@authz.hasPermission(authentication, 'users:create')")
-@PreAuthorize("@authz.hasRole(authentication, 'OWNER')")
+@PreAuthorize("@authz.hasRole(authentication, 'OWNER')")  // UserController mutations
+accessHelper.assertCanModify(currentUser, entity);           // Owned content modules
 ```
+
+## Configuration
+
+All secrets are supplied via **environment variables**. Copy `.env.example` to `.env` for Docker Compose.
+
+### Required in production (`prod` profile)
+
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | PostgreSQL JDBC URL |
+| `DATABASE_USERNAME` | Database user |
+| `DATABASE_PASSWORD` | Database password |
+| `JWT_SECRET` | HMAC signing key (minimum 32 bytes) |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins, e.g. `https://app.example.com,https://www.example.com` |
+
+Startup **fails fast** if any required production value is missing or if `JWT_SECRET` is too short.
+
+### Optional
+
+| Variable | Default (prod) | Description |
+|----------|----------------|-------------|
+| `JWT_ACCESS_TOKEN_EXPIRATION_SECONDS` | `900` | Access token TTL (15 minutes) |
+| `JWT_REFRESH_TOKEN_EXPIRATION_SECONDS` | `604800` | Refresh token TTL (7 days) |
+| `JWT_EXPIRATION_SECONDS` | — | Legacy alias for access token TTL |
+| `HSTS_ENABLED` | `true` | Send Strict-Transport-Security header |
+| `LOGIN_RATE_LIMIT_ENABLED` | `true` | Enable login endpoint rate limiting |
+| `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` | `20` | Max login attempts per IP per window |
+| `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate limit sliding window |
+| `SERVER_PORT` | `8080` | HTTP port |
+| `OWNER_BOOTSTRAP_ENABLED` | `false` | Create initial OWNER when none exists |
+| `OWNER_USERNAME` | — | Required when bootstrap enabled |
+| `OWNER_EMAIL` | — | Required when bootstrap enabled |
+| `OWNER_DISPLAY_NAME` | — | Required when bootstrap enabled |
+| `OWNER_INITIAL_PASSWORD` | — | Required when bootstrap enabled |
+| `AUTH_MAX_FAILED_ATTEMPTS` | `5` | Login lockout threshold |
+| `AUTH_LOCKOUT_MINUTES` | `15` | Lockout duration |
+
+### Development defaults
+
+| Variable | Dev default |
+|----------|-------------|
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/copelandos` |
+| `JWT_SECRET` | Dev-only placeholder (32+ chars) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000`, `http://localhost:5173` (in YAML) |
+
+## Production deployment (Docker)
+
+CopelandOS ships with a multi-stage Dockerfile and a production Compose file. Configuration lives in `.env` (never commit it).
+
+### Quick start
+
+```bash
+cp .env.example .env
+# Edit .env — set DATABASE_PASSWORD, JWT_SECRET, CORS_ALLOWED_ORIGINS, etc.
+
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Verify the stack:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+curl http://localhost:8080/actuator/health
+```
+
+Stop:
+
+```bash
+docker compose -f docker-compose.prod.yml down
+```
+
+Data persists in the `copelandos_pgdata` volume across restarts. To remove data as well: `docker compose -f docker-compose.prod.yml down -v`.
+
+### Compose services
+
+| Service | Description |
+|---------|-------------|
+| **api** | Spring Boot application (built from `Dockerfile`) |
+| **postgres** | PostgreSQL 16 with persistent storage |
+
+Both services use `restart: unless-stopped`. Optional future services (Redis, nginx) are commented in `docker-compose.prod.yml`.
+
+### Environment variables
+
+Docker Compose loads `.env` from the project root automatically. Copy `.env.example` as a template.
+
+**Required in `.env` for production:**
+
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_USERNAME` | PostgreSQL user (also used as `POSTGRES_USER`) |
+| `DATABASE_PASSWORD` | PostgreSQL password |
+| `JWT_SECRET` | HMAC signing key (minimum 32 bytes) |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins |
+
+`DATABASE_URL` defaults to `jdbc:postgresql://postgres:5432/copelandos` — the hostname `postgres` matches the Compose service name.
+
+See [Configuration](#configuration) for the full list of optional variables (JWT TTL, rate limiting, OWNER bootstrap, etc.).
+
+### Database initialization
+
+1. On first `up`, PostgreSQL creates the database and user from `POSTGRES_DB`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` in `.env`.
+2. Data is stored in the named volume `copelandos_pgdata` (`/var/lib/postgresql/data` inside the container).
+3. The postgres port is **not** exposed by default. Uncomment the `ports` block in `docker-compose.prod.yml` only if you need direct external access.
+
+### Flyway migrations
+
+Schema migrations run automatically when the **api** container starts. Flyway is enabled in all profiles and reads scripts from `src/main/resources/db/migration/`.
+
+- Migrations apply in version order (`V1__…`, `V2__…`, etc.).
+- On subsequent deploys, only new migrations run.
+- If a migration fails, the api container exits; check logs with `docker compose -f docker-compose.prod.yml logs api`.
+
+Rebuild and redeploy after code changes:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+### Dockerfile
+
+The production image uses:
+
+- **Multi-stage build** — Maven + Eclipse Temurin 21 JDK for compile, Temurin 21 JRE Alpine for runtime
+- **Non-root user** — runs as `copelandos` (UID 10001)
+- **Minimal footprint** — Alpine JRE, dependency layer caching, `.dockerignore`
+- **HEALTHCHECK** — polls `GET /actuator/health`
+
+### First OWNER account
+
+For the initial deployment when no OWNER exists:
+
+1. Set `OWNER_BOOTSTRAP_ENABLED=true` in `.env` along with `OWNER_USERNAME`, `OWNER_EMAIL`, `OWNER_DISPLAY_NAME`, and a policy-compliant `OWNER_INITIAL_PASSWORD`.
+2. Start the stack and log in via `POST /api/auth/login`.
+3. Set `OWNER_BOOTSTRAP_ENABLED=false` in `.env` and redeploy.
+
+OpenAPI spec: `openapi.json`. Security hardening: [docs/SECURITY.md](docs/SECURITY.md).
+
+## Local development vs production
+
+| | Local | Production |
+|---|-------|------------|
+| Compose file | `docker-compose.yml` | `docker-compose.prod.yml` |
+| Database | `db` service, port 5432 exposed | `postgres` service, internal network only |
+| API | `.\mvnw.cmd spring-boot:run` (dev profile) | `api` container (prod profile) |
+| Secrets | Dev defaults in `application-dev.yml` | Required in `.env` |
+
+```bash
+# Local: database only
+docker compose up -d
+.\mvnw.cmd spring-boot:run
+```
+
+## Monitoring
+
+Spring Boot Actuator endpoints (public, no JWT required):
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /actuator/health` | Application, database, and disk space health |
+| `GET /actuator/info` | Application name, version, build time, Java and Spring Boot versions |
+
+In the **prod** profile, only `health` and `info` are enabled; all other actuator endpoints are disabled.
+
+### Structured operational logs
+
+Security and lifecycle events are logged via SLF4J in a structured `event=...` format:
+
+- `application_startup` / `application_shutdown`
+- `authentication_success` / `authentication_failure`
+- `password_change` / `role_change` / `owner_action`
+- `user_creation` / `user_deletion`
+- `book_creation` / `recipe_creation` / `project_creation`
+- `unhandled_exception` (full stack trace logged server-side only)
+
+Passwords and JWTs are never logged.
+
+## Production security
+
+See [docs/SECURITY.md](docs/SECURITY.md) for HTTPS, reverse proxy, JWT secret rotation, bootstrap disable, and database hardening recommendations.
+
+Built-in controls include short-lived access tokens (15 min default), refresh token rotation, token versioning, login rate limiting, password complexity policy, and security response headers (CSP, HSTS in prod, etc.).
 
 ## Tests
 

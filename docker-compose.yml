@@ -1,7 +1,15 @@
+# Local development — PostgreSQL only. Run the API with Maven:
+#
+#   docker compose up -d
+#   .\mvnw.cmd spring-boot:run
+#
+# For the full production stack, use docker-compose.prod.yml instead.
+
 services:
   db:
     image: postgres:16-alpine
     container_name: copelandos-db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: copelandos
       POSTGRES_USER: copelandos
@@ -9,28 +17,12 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - copelandos_pgdata:/var/lib/postgresql/data
+      - copelandos_pgdata_dev:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U copelandos -d copelandos"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  app:
-    build: .
-    container_name: copelandos-api
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: jdbc:postgresql://db:5432/copelandos
-      DATABASE_USERNAME: copelandos
-      DATABASE_PASSWORD: copelandos
-      JWT_SECRET: change-me-in-production-use-at-least-256-bits-for-hmac-sha256
-      OWNER_INITIAL_PASSWORD: ${OWNER_INITIAL_PASSWORD:-ChangeMeOnFirstLogin!}
-      COOKIE_SECURE: "true"
-    ports:
-      - "8080:8080"
-
 volumes:
-  copelandos_pgdata:
+  copelandos_pgdata_dev:

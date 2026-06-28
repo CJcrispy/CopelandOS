@@ -3,6 +3,7 @@ package com.copelandos.auth.controller;
 import com.copelandos.auth.dto.ChangePasswordRequest;
 import com.copelandos.auth.dto.LoginRequest;
 import com.copelandos.auth.dto.LoginResponse;
+import com.copelandos.auth.dto.RefreshTokenRequest;
 import com.copelandos.auth.service.AuthService;
 import com.copelandos.common.dto.ApiResponse;
 import com.copelandos.security.UserPrincipal;
@@ -31,6 +32,11 @@ public class AuthController {
             HttpServletRequest httpRequest
     ) {
         return ResponseEntity.ok(authService.login(request, httpRequest));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(authService.refresh(request));
     }
 
     @PostMapping("/change-password")

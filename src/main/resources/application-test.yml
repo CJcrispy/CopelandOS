@@ -1,0 +1,31 @@
+# Automated tests — activate with spring.profiles.active=test
+spring:
+  config:
+    activate:
+      on-profile: test
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/copelandos_test}
+    username: ${DATABASE_USERNAME:copelandos}
+    password: ${DATABASE_PASSWORD:copelandos}
+
+logging:
+  level:
+    root: WARN
+    com.copelandos: INFO
+
+copelandos:
+  jwt:
+    secret: ${JWT_SECRET:test-jwt-secret-must-be-at-least-32-chars-long}
+
+  owner:
+    bootstrap-enabled: ${OWNER_BOOTSTRAP_ENABLED:true}
+    username: ${OWNER_USERNAME:chris}
+    email: ${OWNER_EMAIL:owner@copelandos.local}
+    display-name: ${OWNER_DISPLAY_NAME:Owner}
+    password: ${OWNER_INITIAL_PASSWORD:ChangeMeImmediately1!}
+
+  security:
+    cors:
+      allowed-origins:
+        - http://localhost:3000

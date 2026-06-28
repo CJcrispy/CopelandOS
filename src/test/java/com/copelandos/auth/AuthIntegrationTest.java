@@ -3,11 +3,13 @@ package com.copelandos.auth;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.copelandos.auth.dto.ChangePasswordRequest;
 import com.copelandos.auth.dto.LoginRequest;
+import com.copelandos.auth.dto.RefreshTokenRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,7 +27,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
+@ActiveProfiles("test")
 class AuthIntegrationTest {
+
+    private static final String BOOTSTRAP_PASSWORD = "ChangeMeImmediately1!";
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
@@ -38,8 +43,6 @@ class AuthIntegrationTest {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("copelandos.owner.password", () -> "changeMeImmediately");
-        registry.add("copelandos.owner.username", () -> "chris");
     }
 
     @Autowired
@@ -53,11 +56,13 @@ class AuthIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new LoginRequest("chris", "changeMeImmediately"))))
+                                new LoginRequest("chris", BOOTSTRAP_PASSWORD))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").exists())
                 .andExpect(jsonPath("$.tokenType", is("Bearer")))
-                .andExpect(jsonPath("$.expiresIn", is(3600)));
+                .andExpect(jsonPath("$.expiresIn", is(900)))
+                .andExpect(jsonPath("$.refreshToken").exists())
+                .andExpect(jsonPath("$.refreshExpiresIn", is(604800)));
 
         mockMvc.perform(get("/api/books"))
                 .andExpect(status().isOk());
@@ -68,7 +73,7 @@ class AuthIntegrationTest {
         MvcResult login = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new LoginRequest("chris", "changeMeImmediately"))))
+                                new LoginRequest("chris", BOOTSTRAP_PASSWORD))))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -78,7 +83,27 @@ class AuthIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new ChangePasswordRequest("changeMeImmediately", "NewSecurePass123!"))))
+                                new ChangePasswordRequest(BOOTSTRAP_PASSWORD, "NewSecurePass123!"))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void refreshRotatesTokens() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new LoginRequest("chris", BOOTSTRAP_PASSWORD))))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String refreshToken = objectMapper.readTree(login.getResponse().getContentAsString())
+                .get("refreshToken").asText();
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RefreshTokenRequest(refreshToken))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").exists())
+                .andExpect(jsonPath("$.refreshToken").exists());
     }
 }

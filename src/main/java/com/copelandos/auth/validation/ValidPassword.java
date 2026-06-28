@@ -1,4 +1,4 @@
-package com.copelandos.recipes.validation;
+package com.copelandos.auth.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
@@ -10,14 +10,14 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @Documented
-@Constraint(validatedBy = UniqueStepNumbersValidator.class)
-@Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.TYPE_USE})
+@Constraint(validatedBy = PasswordPolicyValidator.class)
+@Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
-public @interface UniqueStepNumbers {
+public @interface ValidPassword {
 
-    String message() default "Recipe step numbers must be unique";
+    String message() default "Password does not meet complexity requirements";
 
     Class<?>[] groups() default {};
 
-    Class<?>[] payload() default {};
+    Class<? extends Payload>[] payload() default {};
 }

@@ -10,6 +10,7 @@ import com.copelandos.books.entity.ReadingStatus;
 import com.copelandos.books.mapper.BookMapper;
 import com.copelandos.books.repository.BookRepository;
 import com.copelandos.books.specification.BookSpecification;
+import com.copelandos.common.audit.AuditService;
 import com.copelandos.common.dto.PageResponse;
 import com.copelandos.common.enums.Visibility;
 import com.copelandos.common.exception.ResourceNotFoundException;
@@ -29,15 +30,18 @@ public class BookService {
     private final BookRepository bookRepository;
     private final BookMapper bookMapper;
     private final OwnedContentAccessHelper accessHelper;
+    private final AuditService auditService;
 
     public BookService(
             BookRepository bookRepository,
             BookMapper bookMapper,
-            OwnedContentAccessHelper accessHelper
+            OwnedContentAccessHelper accessHelper,
+            AuditService auditService
     ) {
         this.bookRepository = bookRepository;
         this.bookMapper = bookMapper;
         this.accessHelper = accessHelper;
+        this.auditService = auditService;
     }
 
     /**
@@ -95,7 +99,9 @@ public class BookService {
         book.setVisibility(request.visibility() != null ? request.visibility() : Visibility.PRIVATE);
         book.setOwner(owner);
 
-        return bookMapper.toResponse(bookRepository.save(book));
+        Book saved = bookRepository.save(book);
+        auditService.bookCreated(owner.getId(), saved.getId(), saved.getTitle());
+        return bookMapper.toResponse(saved);
     }
 
     /**

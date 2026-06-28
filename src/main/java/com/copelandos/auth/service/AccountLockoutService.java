@@ -1,7 +1,7 @@
 package com.copelandos.auth.service;
 
 import com.copelandos.auth.exception.AccountLockedException;
-import com.copelandos.security.config.SecurityProperties;
+import com.copelandos.config.properties.CopelandOsProperties;
 import com.copelandos.users.entity.User;
 import com.copelandos.users.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -14,11 +14,11 @@ import java.time.temporal.ChronoUnit;
 public class AccountLockoutService {
 
     private final UserRepository userRepository;
-    private final SecurityProperties securityProperties;
+    private final CopelandOsProperties copelandOsProperties;
 
-    public AccountLockoutService(UserRepository userRepository, SecurityProperties securityProperties) {
+    public AccountLockoutService(UserRepository userRepository, CopelandOsProperties copelandOsProperties) {
         this.userRepository = userRepository;
-        this.securityProperties = securityProperties;
+        this.copelandOsProperties = copelandOsProperties;
     }
 
     @Transactional(readOnly = true)
@@ -31,9 +31,9 @@ public class AccountLockoutService {
     @Transactional
     public void recordFailedAttempt(User user) {
         user.incrementFailedLoginAttempts();
-        if (user.getFailedLoginAttempts() >= securityProperties.lockout().maxFailedAttempts()) {
+        if (user.getFailedLoginAttempts() >= copelandOsProperties.lockout().maxFailedAttempts()) {
             user.setLockedUntil(Instant.now().plus(
-                    securityProperties.lockout().lockoutDurationMinutes(),
+                    copelandOsProperties.lockout().lockoutDurationMinutes(),
                     ChronoUnit.MINUTES
             ));
         }

@@ -1,7 +1,7 @@
 package com.copelandos.auth.service;
 
 import com.copelandos.common.audit.AuditService;
-import com.copelandos.security.config.SecurityProperties;
+import com.copelandos.config.properties.CopelandOsProperties;
 import com.copelandos.users.entity.Role;
 import com.copelandos.users.entity.User;
 import com.copelandos.users.repository.RoleRepository;
@@ -24,30 +24,33 @@ public class OwnerBootstrapService implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(OwnerBootstrapService.class);
 
-    private final SecurityProperties securityProperties;
+    private final CopelandOsProperties copelandOsProperties;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordPolicyService passwordPolicyService;
     private final AuditService auditService;
 
     public OwnerBootstrapService(
-            SecurityProperties securityProperties,
+            CopelandOsProperties copelandOsProperties,
             UserRepository userRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
+            PasswordPolicyService passwordPolicyService,
             AuditService auditService
     ) {
-        this.securityProperties = securityProperties;
+        this.copelandOsProperties = copelandOsProperties;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.passwordPolicyService = passwordPolicyService;
         this.auditService = auditService;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        SecurityProperties.Owner owner = securityProperties.owner();
+        CopelandOsProperties.OwnerProperties owner = copelandOsProperties.owner();
         if (!owner.bootstrapEnabled()) {
             log.info("Owner bootstrap is disabled");
             return;
@@ -65,6 +68,8 @@ public class OwnerBootstrapService implements ApplicationRunner {
             log.warn("Bootstrap username '{}' already exists without OWNER role", owner.username());
             return;
         }
+
+        passwordPolicyService.assertValid(owner.password());
 
         User user = new User();
         user.setUsername(owner.username());

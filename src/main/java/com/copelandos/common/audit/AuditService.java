@@ -1,5 +1,6 @@
 package com.copelandos.common.audit;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -16,5 +17,21 @@ public interface AuditService {
 
     void userDeleted(UUID actorId, UUID deletedUserId, String username);
 
-    void passwordReset(UUID actorId, UUID targetUserId, String username);
+    void passwordChanged(UUID actorId, UUID targetUserId, String username, boolean selfService);
+
+    void rolesChanged(
+            UUID actorId,
+            UUID targetUserId,
+            String username,
+            Set<String> previousRoles,
+            Set<String> newRoles
+    );
+
+    void ownerAction(UUID actorId, String action, String resourceType, String resourceId, String detail);
+
+    void bookCreated(UUID ownerId, UUID bookId, String title);
+
+    void recipeCreated(UUID ownerId, UUID recipeId, String title);
+
+    void projectCreated(UUID ownerId, UUID projectId, String title);
 }

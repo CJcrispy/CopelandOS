@@ -1,6 +1,5 @@
 package com.copelandos.security;
 
-import com.copelandos.security.config.SecurityProperties;
 import com.copelandos.users.entity.Permission;
 import com.copelandos.users.entity.Role;
 import com.copelandos.users.entity.User;
@@ -8,6 +7,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
@@ -22,7 +22,9 @@ public class UserPrincipal implements UserDetails {
     private final String username;
     private final String passwordHash;
     private final boolean enabled;
+    private final Instant lockedUntil;
     private final boolean mustChangePassword;
+    private final long tokenVersion;
     private final Set<String> roleNames;
     private final Set<String> permissions;
     private final Collection<? extends GrantedAuthority> authorities;
@@ -32,7 +34,9 @@ public class UserPrincipal implements UserDetails {
             String username,
             String passwordHash,
             boolean enabled,
+            Instant lockedUntil,
             boolean mustChangePassword,
+            long tokenVersion,
             Set<String> roleNames,
             Set<String> permissions
     ) {
@@ -40,7 +44,9 @@ public class UserPrincipal implements UserDetails {
         this.username = username;
         this.passwordHash = passwordHash;
         this.enabled = enabled;
+        this.lockedUntil = lockedUntil;
         this.mustChangePassword = mustChangePassword;
+        this.tokenVersion = tokenVersion;
         this.roleNames = roleNames;
         this.permissions = permissions;
         this.authorities = permissions.stream()
@@ -63,7 +69,9 @@ public class UserPrincipal implements UserDetails {
                 user.getUsername(),
                 user.getPasswordHash(),
                 user.isEnabled(),
+                user.getLockedUntil(),
                 user.isMustChangePassword(),
+                user.getTokenVersion(),
                 roleNames,
                 permissions
         );
@@ -96,6 +104,10 @@ public class UserPrincipal implements UserDetails {
         return mustChangePassword;
     }
 
+    public long getTokenVersion() {
+        return tokenVersion;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
@@ -118,7 +130,7 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return lockedUntil == null || !lockedUntil.isAfter(Instant.now());
     }
 
     @Override

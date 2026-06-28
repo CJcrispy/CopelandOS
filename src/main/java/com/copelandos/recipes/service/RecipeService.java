@@ -1,5 +1,6 @@
 package com.copelandos.recipes.service;
 
+import com.copelandos.common.audit.AuditService;
 import com.copelandos.common.dto.PageResponse;
 import com.copelandos.common.enums.Visibility;
 import com.copelandos.common.exception.ResourceNotFoundException;
@@ -27,15 +28,18 @@ public class RecipeService {
     private final RecipeRepository recipeRepository;
     private final RecipeMapper recipeMapper;
     private final OwnedContentAccessHelper accessHelper;
+    private final AuditService auditService;
 
     public RecipeService(
             RecipeRepository recipeRepository,
             RecipeMapper recipeMapper,
-            OwnedContentAccessHelper accessHelper
+            OwnedContentAccessHelper accessHelper,
+            AuditService auditService
     ) {
         this.recipeRepository = recipeRepository;
         this.recipeMapper = recipeMapper;
         this.accessHelper = accessHelper;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -63,7 +67,9 @@ public class RecipeService {
         recipe.setVisibility(Visibility.PRIVATE);
         recipe.setOwner(owner);
 
-        return recipeMapper.toResponse(recipeRepository.save(recipe));
+        Recipe saved = recipeRepository.save(recipe);
+        auditService.recipeCreated(owner.getId(), saved.getId(), saved.getTitle());
+        return recipeMapper.toResponse(saved);
     }
 
     @Transactional
