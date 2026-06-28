@@ -11,7 +11,11 @@ public class BookMapper {
         return new BookResponse(
                 book.getId(),
                 book.getTitle(),
+                book.getSubtitle(),
                 book.getAuthor(),
+                book.getCoverImage(),
+                book.getReadingStatus(),
+                book.getGenre(),
                 book.getVisibility(),
                 book.getOwner().getId(),
                 book.getOwner().getUsername(),

@@ -1,0 +1,2286 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CopelandOS API",
+    "version": "1.0.0",
+    "description": "CopelandOS is a home-hosted family management platform.\n\nThe API provides secure management of:\n\n* Authentication\n* Users\n* Books\n* Games\n* Recipes\n\nAuthentication uses JWT Bearer tokens.\n\nMost endpoints require authentication.\n\nGuests may access selected public GET endpoints.\n\n## Ownership\n\n**Members** can create their own records, and may update or delete only records they own.\n\n**OWNER** can manage all records.\n\n**Guests** may only access public GET endpoints for Books, Games, and Recipes."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Login and credential management"
+    },
+    {
+      "name": "Users",
+      "description": "Family user administration (OWNER required for create, update, and delete)"
+    },
+    {
+      "name": "Books",
+      "description": "Personal book collection"
+    },
+    {
+      "name": "Games",
+      "description": "Personal game collection"
+    },
+    {
+      "name": "Recipes",
+      "description": "Personal cookbook"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Authenticate and obtain a JWT",
+        "description": "Exchanges username and password for a short-lived JWT access token.",
+        "operationId": "login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "examples": {
+                "login": {
+                  "$ref": "#/components/examples/LoginRequestExample"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authentication successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                },
+                "examples": {
+                  "login": {
+                    "$ref": "#/components/examples/LoginResponseExample"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Change the authenticated user's password",
+        "operationId": "changePassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "List users",
+        "description": "Returns a paginated list of family users. Requires authentication.",
+        "operationId": "listUsers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated user list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Users"],
+        "summary": "Create a user",
+        "description": "Creates a new family user. **Only OWNER** may create users.",
+        "operationId": "createUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get user by ID",
+        "operationId": "getUserById",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUser"
+                },
+                "examples": {
+                  "user": {
+                    "$ref": "#/components/examples/UserResponseExample"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update a user",
+        "description": "Partially updates a user. **Only OWNER** may update users.",
+        "operationId": "updateUser",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Delete a user",
+        "description": "Deletes a user. **Only OWNER** may delete users.",
+        "operationId": "deleteUser",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "User deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/books": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "List books",
+        "description": "Returns a paginated list of books visible to the caller.\n\nGuests see **PUBLIC** books only. Members see **PUBLIC** books and their own **PRIVATE** books. **OWNER** sees all books.\n\n**Pagination:** `page` (0-based, default `0`), `size` (default `20`), `sort` (e.g. `title,asc` or `createdAt,desc`). Default sort is `createdAt,desc`.",
+        "operationId": "listBooks",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortParam"
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "description": "Case-insensitive partial match on title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "description": "Case-insensitive partial match on author",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/BookGenre"
+            }
+          },
+          {
+            "name": "readingStatus",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ReadingStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated book list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBookPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Books"],
+        "summary": "Create a book",
+        "description": "Creates a book owned by the authenticated user.\n\n**Members** create records for themselves. **OWNER** may create on behalf of any user (owner is always the authenticated user).",
+        "operationId": "createBook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookCreateRequest"
+              },
+              "examples": {
+                "createBook": {
+                  "$ref": "#/components/examples/CreateBookRequestExample"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Book created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBook"
+                },
+                "examples": {
+                  "createBook": {
+                    "$ref": "#/components/examples/BookResponseExample"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/books/{id}": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "Get book by ID",
+        "description": "Returns a book when the caller is permitted to view it based on visibility and ownership rules.",
+        "operationId": "getBookById",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Book found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBook"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Books"],
+        "summary": "Update a book",
+        "description": "Partially updates a book.\n\n**Members** may update only books they own. **OWNER** may update any book.",
+        "operationId": "updateBook",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Book updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBook"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Books"],
+        "summary": "Delete a book",
+        "description": "Deletes a book.\n\n**Members** may delete only books they own. **OWNER** may delete any book.",
+        "operationId": "deleteBook",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Book deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/games": {
+      "get": {
+        "tags": ["Games"],
+        "summary": "List games",
+        "description": "Returns a paginated list of games visible to the caller.\n\nGuests see **PUBLIC** games only. Members see **PUBLIC** games and their own **PRIVATE** games. **OWNER** sees all games.\n\n**Pagination:** `page` (0-based, default `0`), `size` (default `20`), `sort` (e.g. `title,asc` or `releaseDate,desc`). Default sort is `createdAt,desc`.",
+        "operationId": "listGames",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortParam"
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "description": "Case-insensitive partial match on title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GameGenre"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Platform"
+            }
+          },
+          {
+            "name": "gameStatus",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GameStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated game list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGamePage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Games"],
+        "summary": "Create a game",
+        "description": "Creates a game owned by the authenticated user.\n\n**Members** create records for themselves. **OWNER** may manage all records.",
+        "operationId": "createGame",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameCreateRequest"
+              },
+              "examples": {
+                "createGame": {
+                  "$ref": "#/components/examples/CreateGameRequestExample"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Game created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGame"
+                },
+                "examples": {
+                  "createGame": {
+                    "$ref": "#/components/examples/GameResponseExample"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/games/{id}": {
+      "get": {
+        "tags": ["Games"],
+        "summary": "Get game by ID",
+        "description": "Returns a game when the caller is permitted to view it based on visibility and ownership rules.",
+        "operationId": "getGameById",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Game found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGame"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Games"],
+        "summary": "Update a game",
+        "description": "Partially updates a game.\n\n**Members** may update only games they own. **OWNER** may update any game.",
+        "operationId": "updateGame",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Game updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGame"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Games"],
+        "summary": "Delete a game",
+        "description": "Deletes a game.\n\n**Members** may delete only games they own. **OWNER** may delete any game.",
+        "operationId": "deleteGame",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Game deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/recipes": {
+      "get": {
+        "tags": ["Recipes"],
+        "summary": "List recipes",
+        "description": "Returns a paginated list of recipes visible to the caller.\n\nGuests see **PUBLIC** recipes only. Members see **PUBLIC** recipes and their own **PRIVATE** recipes. **OWNER** sees all recipes.\n\n**Pagination:** `page` (0-based, default `0`), `size` (default `20`), `sort` (e.g. `title,asc` or `createdAt,desc`). Default sort is `createdAt,desc`.",
+        "operationId": "listRecipes",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortParam"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RecipeCategory"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "description": "Case-insensitive partial match on title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ingredient",
+            "in": "query",
+            "description": "Case-insensitive partial match on ingredient name",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "description": "Filter by owner user ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated recipe list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRecipePage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Recipes"],
+        "summary": "Create a recipe",
+        "description": "Creates a recipe owned by the authenticated user.\n\n**Members** create records for themselves. **OWNER** may manage all records.",
+        "operationId": "createRecipe",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeCreateRequest"
+              },
+              "examples": {
+                "createRecipe": {
+                  "$ref": "#/components/examples/CreateRecipeRequestExample"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recipe created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRecipe"
+                },
+                "examples": {
+                  "createRecipe": {
+                    "$ref": "#/components/examples/RecipeResponseExample"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/recipes/{id}": {
+      "get": {
+        "tags": ["Recipes"],
+        "summary": "Get recipe by ID",
+        "description": "Returns a recipe when the caller is permitted to view it based on visibility and ownership rules.",
+        "operationId": "getRecipeById",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRecipe"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Recipes"],
+        "summary": "Update a recipe",
+        "description": "Partially updates a recipe.\n\n**Members** may update only recipes they own. **OWNER** may update any recipe.",
+        "operationId": "updateRecipe",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipe updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRecipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Recipes"],
+        "summary": "Delete a recipe",
+        "description": "Deletes a recipe.\n\n**Members** may delete only recipes they own. **OWNER** may delete any recipe.",
+        "operationId": "deleteRecipe",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recipe deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT access token obtained from `POST /api/auth/login`. Supply as `Authorization: Bearer <token>`."
+      }
+    },
+    "parameters": {
+      "IdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Resource UUID",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "PageParam": {
+        "name": "page",
+        "in": "query",
+        "description": "Zero-based page index (Spring `Pageable`). Example: `0`",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "example": 0
+        }
+      },
+      "SizeParam": {
+        "name": "size",
+        "in": "query",
+        "description": "Page size (Spring `Pageable`). Example: `20`",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "example": 20
+        }
+      },
+      "SortParam": {
+        "name": "sort",
+        "in": "query",
+        "description": "Sort criteria in the form `property,(asc|desc)`. Repeat for multiple sorts. Examples: `title,asc`, `createdAt,desc`",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "style": "form",
+        "explode": true,
+        "example": ["createdAt,desc"]
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Authentication required or invalid credentials",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "unauthorized": {
+                "$ref": "#/components/examples/UnauthorizedResponseExample"
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient permissions",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "forbidden": {
+                "$ref": "#/components/examples/ForbiddenResponseExample"
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Validation failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "examples": {
+              "validationError": {
+                "$ref": "#/components/examples/ValidationErrorExample"
+              }
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Unexpected server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Visibility": {
+        "type": "string",
+        "description": "Controls who can view a resource. `FAMILY` is reserved for future household sharing.",
+        "enum": ["PUBLIC", "FAMILY", "PRIVATE"]
+      },
+      "ReadingStatus": {
+        "type": "string",
+        "enum": ["WANT_TO_READ", "READING", "COMPLETED", "PAUSED", "ABANDONED"]
+      },
+      "GameStatus": {
+        "type": "string",
+        "enum": ["WISHLIST", "BACKLOG", "PLAYING", "COMPLETED", "ONE_HUNDRED_PERCENT", "DROPPED"]
+      },
+      "BookGenre": {
+        "type": "string",
+        "enum": ["FANTASY", "SCIENCE_FICTION", "MYSTERY", "ROMANCE", "HISTORY", "BIOGRAPHY", "PROGRAMMING", "MANGA", "COMIC", "HORROR", "THRILLER", "OTHER"]
+      },
+      "GameGenre": {
+        "type": "string",
+        "enum": ["ACTION", "ADVENTURE", "RPG", "SHOOTER", "PLATFORMER", "PUZZLE", "FIGHTING", "STRATEGY", "SIMULATION", "HORROR", "SPORTS", "RACING", "OTHER"]
+      },
+      "Platform": {
+        "type": "string",
+        "enum": ["PC", "STEAM", "PS5", "PS4", "XBOX_SERIES", "XBOX_ONE", "SWITCH", "MOBILE"]
+      },
+      "RecipeCategory": {
+        "type": "string",
+        "enum": ["BREAKFAST", "LUNCH", "DINNER", "DESSERT", "SNACK", "DRINK", "HOLIDAY", "VEGETARIAN", "QUICK_MEAL"]
+      },
+      "Role": {
+        "type": "string",
+        "description": "IAM role assigned to a user",
+        "enum": ["OWNER", "MEMBER", "GUEST"]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Required. Unique family username."
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "format": "password",
+            "description": "Required."
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "required": ["accessToken", "tokenType", "expiresIn"],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT access token"
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Token lifetime in seconds",
+            "example": 3600
+          }
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "required": ["currentPassword", "newPassword"],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128,
+            "format": "password"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "format": "password"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["timestamp", "status", "error", "message", "path"],
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Present when validation fails"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["timestamp", "status", "error", "message", "path", "fieldErrors"],
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed"
+          },
+          "path": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponse": {
+        "type": "object",
+        "required": ["success", "timestamp"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "description": "Response payload when present"
+          },
+          "message": {
+            "type": ["string", "null"]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseVoid": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "message": {
+                "type": "string",
+                "example": "Password changed successfully"
+              }
+            }
+          }
+        ]
+      },
+      "PageMetadata": {
+        "type": "object",
+        "required": ["number", "size", "totalElements", "totalPages", "first", "last"],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "Current page number (0-based)"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Owner": {
+        "type": "object",
+        "description": "Owning family member reference embedded in collection responses",
+        "required": ["id", "username"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": ["id", "username", "email", "displayName", "enabled", "roles", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserCreateRequest": {
+        "type": "object",
+        "required": ["username", "email", "displayName", "password"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "format": "password"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "UserUpdateRequest": {
+        "type": "object",
+        "description": "Partial update; null/absent fields are ignored",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "format": "password"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Book": {
+        "type": "object",
+        "required": ["id", "title", "readingStatus", "genre", "visibility", "ownerId", "ownerUsername", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Required on create. Max length 255."
+          },
+          "subtitle": {
+            "type": ["string", "null"],
+            "maxLength": 255
+          },
+          "author": {
+            "type": ["string", "null"],
+            "maxLength": 255
+          },
+          "coverImage": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "URL or path to cover image"
+          },
+          "readingStatus": {
+            "$ref": "#/components/schemas/ReadingStatus"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/BookGenre"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owner user ID (set server-side on create)"
+          },
+          "ownerUsername": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BookCreateRequest": {
+        "type": "object",
+        "required": ["title", "genre", "visibility"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "coverImage": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "readingStatus": {
+            "$ref": "#/components/schemas/ReadingStatus",
+            "description": "Defaults to `WANT_TO_READ` when omitted"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/BookGenre"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "BookUpdateRequest": {
+        "type": "object",
+        "description": "Partial update; null/absent fields are ignored",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "coverImage": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "readingStatus": {
+            "$ref": "#/components/schemas/ReadingStatus"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/BookGenre"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "Game": {
+        "type": "object",
+        "required": ["id", "title", "gameStatus", "genre", "platform", "visibility", "ownerId", "ownerUsername", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "releaseDate": {
+            "type": ["string", "null"],
+            "format": "date"
+          },
+          "coverImage": {
+            "type": ["string", "null"],
+            "maxLength": 2048
+          },
+          "gameStatus": {
+            "$ref": "#/components/schemas/GameStatus"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/GameGenre"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerUsername": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GameCreateRequest": {
+        "type": "object",
+        "required": ["title", "genre", "platform", "visibility"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverImage": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "gameStatus": {
+            "$ref": "#/components/schemas/GameStatus",
+            "description": "Defaults to `WISHLIST` when omitted"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/GameGenre"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "GameUpdateRequest": {
+        "type": "object",
+        "description": "Partial update; null/absent fields are ignored",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverImage": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "gameStatus": {
+            "$ref": "#/components/schemas/GameStatus"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/GameGenre"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "Ingredient": {
+        "type": "object",
+        "description": "Normalized ingredient catalog entry",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      },
+      "RecipeIngredient": {
+        "type": "object",
+        "required": ["id", "ingredientName", "quantity"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ingredientName": {
+            "type": "string",
+            "description": "Ingredient name (find-or-create on write)"
+          },
+          "quantity": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "unit": {
+            "type": ["string", "null"],
+            "maxLength": 50
+          }
+        }
+      },
+      "RecipeIngredientRequest": {
+        "type": "object",
+        "required": ["ingredientName", "quantity"],
+        "properties": {
+          "ingredientName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "RecipeStep": {
+        "type": "object",
+        "required": ["id", "stepNumber", "instruction"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stepNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Must be unique within a recipe"
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "RecipeStepRequest": {
+        "type": "object",
+        "required": ["stepNumber", "instruction"],
+        "properties": {
+          "stepNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Must be unique within the steps array"
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Recipe": {
+        "type": "object",
+        "required": ["id", "title", "visibility", "categories", "ingredients", "steps", "ownerId", "ownerUsername", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 5000
+          },
+          "servings": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "prepTimeMinutes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "cookTimeMinutes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCategory"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredient"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeStep"
+            },
+            "description": "Ordered by stepNumber ascending"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerUsername": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecipeCreateRequest": {
+        "type": "object",
+        "required": ["title", "visibility"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "servings": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prepTimeMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cookTimeMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCategory"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientRequest"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeStepRequest"
+            },
+            "description": "Step numbers must be unique"
+          }
+        }
+      },
+      "RecipeUpdateRequest": {
+        "type": "object",
+        "description": "Partial update; null/absent fields are ignored. Providing ingredients or steps replaces the entire collection.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "servings": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prepTimeMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cookTimeMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCategory"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientRequest"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeStepRequest"
+            }
+          }
+        }
+      },
+      "PageResponseBook": {
+        "type": "object",
+        "required": ["content", "page"],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Book"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PageResponseGame": {
+        "type": "object",
+        "required": ["content", "page"],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Game"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PageResponseRecipe": {
+        "type": "object",
+        "required": ["content", "page"],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recipe"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PageResponseUser": {
+        "type": "object",
+        "required": ["content", "page"],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "ApiResponseBook": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Book"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseBookPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PageResponseBook"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseGame": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Game"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseGamePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PageResponseGame"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseRecipe": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Recipe"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseRecipePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PageResponseRecipe"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseUser": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/User"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseUserPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PageResponseUser"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "examples": {
+      "LoginRequestExample": {
+        "summary": "Login",
+        "value": {
+          "username": "chris",
+          "password": "changeMeImmediately"
+        }
+      },
+      "LoginResponseExample": {
+        "summary": "Login",
+        "value": {
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example",
+          "tokenType": "Bearer",
+          "expiresIn": 3600
+        }
+      },
+      "CreateBookRequestExample": {
+        "summary": "Create Book",
+        "value": {
+          "title": "The Way of Kings",
+          "subtitle": "The Stormlight Archive, Book 1",
+          "author": "Brandon Sanderson",
+          "coverImage": "https://example.com/covers/way-of-kings.jpg",
+          "readingStatus": "READING",
+          "genre": "FANTASY",
+          "visibility": "PRIVATE"
+        }
+      },
+      "BookResponseExample": {
+        "summary": "Create Book",
+        "value": {
+          "success": true,
+          "data": {
+            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "title": "The Way of Kings",
+            "subtitle": "The Stormlight Archive, Book 1",
+            "author": "Brandon Sanderson",
+            "coverImage": "https://example.com/covers/way-of-kings.jpg",
+            "readingStatus": "READING",
+            "genre": "FANTASY",
+            "visibility": "PRIVATE",
+            "ownerId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "ownerUsername": "chris",
+            "createdAt": "2026-06-25T12:00:00Z",
+            "updatedAt": "2026-06-25T12:00:00Z"
+          },
+          "message": null,
+          "timestamp": "2026-06-25T12:00:01Z"
+        }
+      },
+      "CreateGameRequestExample": {
+        "summary": "Create Game",
+        "value": {
+          "title": "Hades",
+          "releaseDate": "2020-09-17",
+          "coverImage": "https://example.com/covers/hades.jpg",
+          "gameStatus": "COMPLETED",
+          "genre": "ACTION",
+          "platform": "SWITCH",
+          "visibility": "PUBLIC"
+        }
+      },
+      "GameResponseExample": {
+        "summary": "Create Game",
+        "value": {
+          "success": true,
+          "data": {
+            "id": "4fa85f64-5717-4562-b3fc-2c963f66afa7",
+            "title": "Hades",
+            "releaseDate": "2020-09-17",
+            "coverImage": "https://example.com/covers/hades.jpg",
+            "gameStatus": "COMPLETED",
+            "genre": "ACTION",
+            "platform": "SWITCH",
+            "visibility": "PUBLIC",
+            "ownerId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "ownerUsername": "chris",
+            "createdAt": "2026-06-25T12:00:00Z",
+            "updatedAt": "2026-06-25T12:00:00Z"
+          },
+          "message": null,
+          "timestamp": "2026-06-25T12:00:01Z"
+        }
+      },
+      "CreateRecipeRequestExample": {
+        "summary": "Create Recipe",
+        "value": {
+          "title": "Sunday Pancakes",
+          "description": "Fluffy buttermilk pancakes for the family.",
+          "servings": 4,
+          "prepTimeMinutes": 10,
+          "cookTimeMinutes": 15,
+          "visibility": "PUBLIC",
+          "categories": ["BREAKFAST", "QUICK_MEAL"],
+          "ingredients": [
+            {
+              "ingredientName": "all-purpose flour",
+              "quantity": "2",
+              "unit": "cups"
+            },
+            {
+              "ingredientName": "eggs",
+              "quantity": "2",
+              "unit": null
+            }
+          ],
+          "steps": [
+            {
+              "stepNumber": 1,
+              "instruction": "Whisk dry ingredients in a large bowl."
+            },
+            {
+              "stepNumber": 2,
+              "instruction": "Add wet ingredients and mix until just combined."
+            },
+            {
+              "stepNumber": 3,
+              "instruction": "Cook on a griddle until golden brown."
+            }
+          ]
+        }
+      },
+      "RecipeResponseExample": {
+        "summary": "Create Recipe",
+        "value": {
+          "success": true,
+          "data": {
+            "id": "5fa85f64-5717-4562-b3fc-2c963f66afa8",
+            "title": "Sunday Pancakes",
+            "description": "Fluffy buttermilk pancakes for the family.",
+            "servings": 4,
+            "prepTimeMinutes": 10,
+            "cookTimeMinutes": 15,
+            "visibility": "PUBLIC",
+            "categories": ["BREAKFAST", "QUICK_MEAL"],
+            "ingredients": [
+              {
+                "id": "8fa85f64-5717-4562-b3fc-2c963f66afa9",
+                "ingredientName": "all-purpose flour",
+                "quantity": "2",
+                "unit": "cups"
+              }
+            ],
+            "steps": [
+              {
+                "id": "9fa85f64-5717-4562-b3fc-2c963f66afaa",
+                "stepNumber": 1,
+                "instruction": "Whisk dry ingredients in a large bowl."
+              }
+            ],
+            "ownerId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "ownerUsername": "chris",
+            "createdAt": "2026-06-25T12:00:00Z",
+            "updatedAt": "2026-06-25T12:00:00Z"
+          },
+          "message": null,
+          "timestamp": "2026-06-25T12:00:01Z"
+        }
+      },
+      "UserResponseExample": {
+        "summary": "User Response",
+        "value": {
+          "success": true,
+          "data": {
+            "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "username": "chris",
+            "email": "chris@copelandos.local",
+            "displayName": "Chris",
+            "enabled": true,
+            "mustChangePassword": false,
+            "roles": ["OWNER"],
+            "createdAt": "2026-01-01T00:00:00Z",
+            "updatedAt": "2026-06-25T12:00:00Z"
+          },
+          "message": null,
+          "timestamp": "2026-06-25T12:00:01Z"
+        }
+      },
+      "ValidationErrorExample": {
+        "summary": "Validation Error",
+        "value": {
+          "timestamp": "2026-06-25T12:00:00Z",
+          "status": 400,
+          "error": "Bad Request",
+          "message": "Validation failed",
+          "path": "/api/books",
+          "fieldErrors": {
+            "title": "must not be blank",
+            "genre": "must not be null"
+          }
+        }
+      },
+      "UnauthorizedResponseExample": {
+        "summary": "Unauthorized Response",
+        "value": {
+          "timestamp": "2026-06-25T12:00:00Z",
+          "status": 401,
+          "error": "Unauthorized",
+          "message": "Invalid credentials",
+          "path": "/api/auth/login"
+        }
+      },
+      "ForbiddenResponseExample": {
+        "summary": "Forbidden Response",
+        "value": {
+          "timestamp": "2026-06-25T12:00:00Z",
+          "status": 403,
+          "error": "Forbidden",
+          "message": "You do not have permission to modify this resource",
+          "path": "/api/books/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        }
+      }
+    }
+  }
+}
