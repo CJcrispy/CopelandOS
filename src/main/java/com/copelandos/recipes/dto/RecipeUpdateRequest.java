@@ -1,15 +1,9 @@
 package com.copelandos.recipes.dto;
 
 import com.copelandos.common.enums.Visibility;
-import com.copelandos.recipes.validation.UniqueStepNumbers;
-import com.copelandos.recipes.entity.RecipeCategory;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-
-import java.util.List;
-import java.util.Set;
 
 public record RecipeUpdateRequest(
         @Size(max = 255) String title,
@@ -17,9 +11,6 @@ public record RecipeUpdateRequest(
         @Positive Integer servings,
         @Min(0) Integer prepTimeMinutes,
         @Min(0) Integer cookTimeMinutes,
-        Visibility visibility,
-        Set<RecipeCategory> categories,
-        @Valid List<RecipeIngredientRequest> ingredients,
-        @Valid @UniqueStepNumbers List<RecipeStepRequest> steps
+        Visibility visibility
 ) {
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "CopelandOS API",
     "version": "1.0.0",
-    "description": "CopelandOS is a home-hosted family management platform.\n\nThe API provides secure management of:\n\n* Authentication\n* Users\n* Books\n* Games\n* Recipes\n\nAuthentication uses JWT Bearer tokens.\n\nMost endpoints require authentication.\n\nGuests may access selected public GET endpoints.\n\n## Ownership\n\n**Members** can create their own records, and may update or delete only records they own.\n\n**OWNER** can manage all records.\n\n**Guests** may only access public GET endpoints for Books, Games, and Recipes."
+    "description": "CopelandOS is a home-hosted family management platform.\n\nThe API provides secure management of:\n\n* Authentication\n* Users\n* Books\n* Games\n* Recipes\n* Projects\n\nAuthentication uses JWT Bearer tokens.\n\nMost endpoints require authentication.\n\nGuests may access selected public GET endpoints.\n\n## Progressive resource creation\n\nPOST endpoints require only the minimum fields needed to create a valid resource (typically **title**). Enrich the resource afterward with PATCH and dedicated child-resource endpoints (ingredients, steps, tasks, labels, etc.).\n\n## Ownership\n\n**Members** can create their own records, and may update or delete only records they own.\n\n**OWNER** can manage all records.\n\n**Guests** may only access public GET endpoints for Books, Games, and Recipes."
   },
   "servers": [
     {
@@ -30,7 +30,11 @@
     },
     {
       "name": "Recipes",
-      "description": "Personal cookbook"
+      "description": "Personal cookbook. Create with title only, then add ingredients, steps, and categories via dedicated endpoints."
+    },
+    {
+      "name": "Projects",
+      "description": "Project organization (software, home, engineering, hobbies). Create with title only, then enrich via PATCH and child endpoints."
     }
   ],
   "security": [
@@ -790,7 +794,7 @@
       "post": {
         "tags": ["Recipes"],
         "summary": "Create a recipe",
-        "description": "Creates a recipe owned by the authenticated user.\n\n**Members** create records for themselves. **OWNER** may manage all records.",
+        "description": "Creates a recipe owned by the authenticated user with **title only**.\n\nDefaults: `visibility` = `PRIVATE`; no ingredients, steps, or categories.\n\nEnrich the recipe afterward using PATCH and the ingredients, steps, and categories endpoints.",
         "operationId": "createRecipe",
         "requestBody": {
           "required": true,
@@ -869,7 +873,7 @@
       "patch": {
         "tags": ["Recipes"],
         "summary": "Update a recipe",
-        "description": "Partially updates a recipe.\n\n**Members** may update only recipes they own. **OWNER** may update any recipe.",
+        "description": "Partially updates recipe metadata (title, description, servings, times, visibility).\n\nUse dedicated endpoints to manage ingredients, steps, and categories.\n\n**Members** may update only recipes they own. **OWNER** may update any recipe.",
         "operationId": "updateRecipe",
         "parameters": [
           {
@@ -934,6 +938,517 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
+        }
+      }
+    },
+    "/api/recipes/{recipeId}/ingredients": {
+      "post": {
+        "tags": ["Recipes"],
+        "summary": "Add an ingredient to a recipe",
+        "description": "Adds a single ingredient line to an existing recipe. Ingredient names are find-or-created in the catalog.",
+        "operationId": "addRecipeIngredient",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeIngredientRequest" },
+              "examples": {
+                "addIngredient": { "$ref": "#/components/examples/AddRecipeIngredientExample" }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ingredient added",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseRecipeIngredient" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/recipes/{recipeId}/ingredients/{ingredientId}": {
+      "patch": {
+        "tags": ["Recipes"],
+        "summary": "Update a recipe ingredient",
+        "operationId": "updateRecipeIngredient",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "ingredientId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeIngredientUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ingredient updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseRecipeIngredient" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Recipes"],
+        "summary": "Remove an ingredient from a recipe",
+        "operationId": "deleteRecipeIngredient",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "ingredientId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "204": { "description": "Ingredient removed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/recipes/{recipeId}/steps": {
+      "post": {
+        "tags": ["Recipes"],
+        "summary": "Add a step to a recipe",
+        "description": "Adds a single instruction step. `stepNumber` is optional; when omitted, the next sequential number is assigned.",
+        "operationId": "addRecipeStep",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeStepRequest" },
+              "examples": {
+                "addStep": { "$ref": "#/components/examples/AddRecipeStepExample" }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Step added",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseRecipeStep" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/recipes/{recipeId}/steps/{stepId}": {
+      "patch": {
+        "tags": ["Recipes"],
+        "summary": "Update a recipe step",
+        "operationId": "updateRecipeStep",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "stepId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeStepUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Step updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseRecipeStep" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Recipes"],
+        "summary": "Remove a step from a recipe",
+        "operationId": "deleteRecipeStep",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "stepId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "204": { "description": "Step removed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/recipes/{recipeId}/categories": {
+      "post": {
+        "tags": ["Recipes"],
+        "summary": "Add a category to a recipe",
+        "operationId": "addRecipeCategory",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeCategoryAddRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category added; returns updated recipe",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseRecipe" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/recipes/{recipeId}/categories/{categoryId}": {
+      "delete": {
+        "tags": ["Recipes"],
+        "summary": "Remove a category from a recipe",
+        "description": "`categoryId` is the category enum value (e.g. `BREAKFAST`).",
+        "operationId": "removeRecipeCategory",
+        "parameters": [
+          { "name": "recipeId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/RecipeCategory" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category removed; returns updated recipe",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseRecipe" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": ["Projects"],
+        "summary": "List projects",
+        "description": "Returns a paginated list of projects visible to the caller. Requires authentication.",
+        "operationId": "listProjects",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageParam" },
+          { "$ref": "#/components/parameters/SizeParam" },
+          { "$ref": "#/components/parameters/SortParam" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/ProjectStatus" } },
+          { "name": "priority", "in": "query", "schema": { "$ref": "#/components/schemas/ProjectPriority" } },
+          { "name": "category", "in": "query", "schema": { "$ref": "#/components/schemas/ProjectCategory" } },
+          { "name": "favorite", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "title", "in": "query", "schema": { "type": "string" } },
+          { "name": "ownerId", "in": "query", "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated project list",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProjectPage" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Projects"],
+        "summary": "Create a project",
+        "description": "Creates a project with **title only**.\n\nDefaults: `status` = `IDEA`, `priority` = `MEDIUM`, `category` = `OTHER`, `favorite` = `false`, `visibility` = `PRIVATE`. No tasks or labels.\n\nEnrich via PATCH and child endpoints.",
+        "operationId": "createProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProjectCreateRequest" },
+              "examples": {
+                "createProject": { "$ref": "#/components/examples/CreateProjectRequestExample" }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Project created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProject" },
+                "examples": {
+                  "createProject": { "$ref": "#/components/examples/ProjectResponseExample" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "tags": ["Projects"],
+        "summary": "Get project by ID",
+        "operationId": "getProjectById",
+        "parameters": [{ "$ref": "#/components/parameters/IdPath" }],
+        "responses": {
+          "200": {
+            "description": "Project found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProject" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["Projects"],
+        "summary": "Update a project",
+        "description": "Partially updates project metadata. Use task and label endpoints for child resources.",
+        "operationId": "updateProject",
+        "parameters": [{ "$ref": "#/components/parameters/IdPath" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProjectUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Project updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProject" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Projects"],
+        "summary": "Delete a project",
+        "operationId": "deleteProject",
+        "parameters": [{ "$ref": "#/components/parameters/IdPath" }],
+        "responses": {
+          "204": { "description": "Project deleted" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/projects/{projectId}/tasks": {
+      "get": {
+        "tags": ["Projects"],
+        "summary": "List project tasks",
+        "operationId": "listProjectTasks",
+        "parameters": [
+          { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task list",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProjectTaskList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["Projects"],
+        "summary": "Create a project task",
+        "operationId": "createProjectTask",
+        "parameters": [
+          { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProjectTaskCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Task created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProjectTask" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/projects/{projectId}/tasks/{taskId}": {
+      "patch": {
+        "tags": ["Projects"],
+        "summary": "Update a project task",
+        "operationId": "updateProjectTask",
+        "parameters": [
+          { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProjectTaskUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProjectTask" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Projects"],
+        "summary": "Delete a project task",
+        "operationId": "deleteProjectTask",
+        "parameters": [
+          { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "204": { "description": "Task deleted" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/projects/{projectId}/labels": {
+      "post": {
+        "tags": ["Projects"],
+        "summary": "Add a label to a project",
+        "description": "Find-or-creates the label for the project owner and assigns it to the project.",
+        "operationId": "addProjectLabel",
+        "parameters": [
+          { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProjectLabelCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Label added",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseProjectLabel" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/projects/{projectId}/labels/{labelId}": {
+      "delete": {
+        "tags": ["Projects"],
+        "summary": "Remove a label from a project",
+        "operationId": "removeProjectLabel",
+        "parameters": [
+          { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "labelId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "204": { "description": "Label removed from project" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     }
@@ -1712,12 +2227,12 @@
       },
       "RecipeStepRequest": {
         "type": "object",
-        "required": ["stepNumber", "instruction"],
+        "required": ["instruction"],
         "properties": {
           "stepNumber": {
             "type": "integer",
             "minimum": 1,
-            "description": "Must be unique within the steps array"
+            "description": "Optional; auto-assigned as next sequential number when omitted"
           },
           "instruction": {
             "type": "string",
@@ -1794,56 +2309,19 @@
       },
       "RecipeCreateRequest": {
         "type": "object",
-        "required": ["title", "visibility"],
+        "required": ["title"],
+        "description": "Minimum create payload. Enrich the recipe afterward with PATCH and child-resource endpoints.",
         "properties": {
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 5000
-          },
-          "servings": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "prepTimeMinutes": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "cookTimeMinutes": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "visibility": {
-            "$ref": "#/components/schemas/Visibility"
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeCategory"
-            }
-          },
-          "ingredients": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeIngredientRequest"
-            }
-          },
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeStepRequest"
-            },
-            "description": "Step numbers must be unique"
           }
         }
       },
       "RecipeUpdateRequest": {
         "type": "object",
-        "description": "Partial update; null/absent fields are ignored. Providing ingredients or steps replaces the entire collection.",
+        "description": "Partial update of recipe metadata only. Use child endpoints for ingredients, steps, and categories.",
         "properties": {
           "title": {
             "type": "string",
@@ -1867,24 +2345,47 @@
           },
           "visibility": {
             "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "RecipeCategoryAddRequest": {
+        "type": "object",
+        "required": ["category"],
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/RecipeCategory"
+          }
+        }
+      },
+      "RecipeIngredientUpdateRequest": {
+        "type": "object",
+        "description": "Partial update of a recipe ingredient line",
+        "properties": {
+          "ingredientName": {
+            "type": "string",
+            "maxLength": 255
           },
-          "categories": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeCategory"
-            }
+          "quantity": {
+            "type": "string",
+            "maxLength": 50
           },
-          "ingredients": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeIngredientRequest"
-            }
+          "unit": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "RecipeStepUpdateRequest": {
+        "type": "object",
+        "description": "Partial update of a recipe step",
+        "properties": {
+          "stepNumber": {
+            "type": "integer",
+            "minimum": 1
           },
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeStepRequest"
-            }
+          "instruction": {
+            "type": "string",
+            "maxLength": 5000
           }
         }
       },
@@ -1931,6 +2432,140 @@
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
           }
+        }
+      },
+      "ProjectStatus": {
+        "type": "string",
+        "enum": ["IDEA", "PLANNING", "IN_PROGRESS", "ON_HOLD", "BLOCKED", "COMPLETED", "ARCHIVED"]
+      },
+      "ProjectPriority": {
+        "type": "string",
+        "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+      },
+      "ProjectCategory": {
+        "type": "string",
+        "enum": ["SOFTWARE", "HOME", "ENGINEERING", "DIY", "ELECTRONICS", "PRINTING_3D", "COSPLAY", "WOODWORKING", "AUTOMOTIVE", "PERSONAL", "OTHER"]
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": ["TODO", "IN_PROGRESS", "REVIEW", "DONE"]
+      },
+      "Project": {
+        "type": "object",
+        "required": ["id", "title", "status", "priority", "category", "favorite", "visibility", "labels", "ownerId", "ownerUsername", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "status": { "$ref": "#/components/schemas/ProjectStatus" },
+          "priority": { "$ref": "#/components/schemas/ProjectPriority" },
+          "category": { "$ref": "#/components/schemas/ProjectCategory" },
+          "startDate": { "type": ["string", "null"], "format": "date" },
+          "dueDate": { "type": ["string", "null"], "format": "date" },
+          "completedDate": { "type": ["string", "null"], "format": "date" },
+          "coverImage": { "type": ["string", "null"] },
+          "favorite": { "type": "boolean" },
+          "visibility": { "$ref": "#/components/schemas/Visibility" },
+          "labels": { "type": "array", "items": { "type": "string" } },
+          "ownerId": { "type": "string", "format": "uuid" },
+          "ownerUsername": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProjectCreateRequest": {
+        "type": "object",
+        "required": ["title"],
+        "description": "Minimum create payload. Defaults: status=IDEA, priority=MEDIUM, category=OTHER, favorite=false, visibility=PRIVATE.",
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 255 }
+        }
+      },
+      "ProjectUpdateRequest": {
+        "type": "object",
+        "description": "Partial update of project metadata. Use task and label endpoints for child resources.",
+        "properties": {
+          "title": { "type": "string", "maxLength": 255 },
+          "description": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/ProjectStatus" },
+          "priority": { "$ref": "#/components/schemas/ProjectPriority" },
+          "category": { "$ref": "#/components/schemas/ProjectCategory" },
+          "startDate": { "type": "string", "format": "date" },
+          "dueDate": { "type": "string", "format": "date" },
+          "completedDate": { "type": "string", "format": "date" },
+          "coverImage": { "type": "string", "maxLength": 2048 },
+          "favorite": { "type": "boolean" },
+          "visibility": { "$ref": "#/components/schemas/Visibility" }
+        }
+      },
+      "ProjectTask": {
+        "type": "object",
+        "required": ["id", "projectId", "title", "status", "priority", "completed", "position", "ownerId", "ownerUsername", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "projectId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "priority": { "$ref": "#/components/schemas/ProjectPriority" },
+          "dueDate": { "type": ["string", "null"], "format": "date" },
+          "completed": { "type": "boolean" },
+          "position": { "type": "integer" },
+          "ownerId": { "type": "string", "format": "uuid" },
+          "ownerUsername": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProjectTaskCreateRequest": {
+        "type": "object",
+        "required": ["title", "status", "priority"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "description": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "priority": { "$ref": "#/components/schemas/ProjectPriority" },
+          "dueDate": { "type": "string", "format": "date" },
+          "completed": { "type": "boolean" },
+          "position": { "type": "integer" }
+        }
+      },
+      "ProjectTaskUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "maxLength": 255 },
+          "description": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "priority": { "$ref": "#/components/schemas/ProjectPriority" },
+          "dueDate": { "type": "string", "format": "date" },
+          "completed": { "type": "boolean" },
+          "position": { "type": "integer" }
+        }
+      },
+      "ProjectLabel": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "maxLength": 100 }
+        }
+      },
+      "ProjectLabelCreateRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 }
+        }
+      },
+      "PageResponseProject": {
+        "type": "object",
+        "required": ["content", "page"],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Project" }
+          },
+          "page": { "$ref": "#/components/schemas/PageMetadata" }
         }
       },
       "PageResponseUser": {
@@ -2034,6 +2669,86 @@
               "data": {
                 "$ref": "#/components/schemas/PageResponseRecipe"
               }
+            }
+          }
+        ]
+      },
+      "ApiResponseRecipeIngredient": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "$ref": "#/components/schemas/RecipeIngredient" }
+            }
+          }
+        ]
+      },
+      "ApiResponseRecipeStep": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "$ref": "#/components/schemas/RecipeStep" }
+            }
+          }
+        ]
+      },
+      "ApiResponseProject": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "$ref": "#/components/schemas/Project" }
+            }
+          }
+        ]
+      },
+      "ApiResponseProjectPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "$ref": "#/components/schemas/PageResponseProject" }
+            }
+          }
+        ]
+      },
+      "ApiResponseProjectTask": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "$ref": "#/components/schemas/ProjectTask" }
+            }
+          }
+        ]
+      },
+      "ApiResponseProjectTaskList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/ProjectTask" }
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseProjectLabel": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "$ref": "#/components/schemas/ProjectLabel" }
             }
           }
         ]
@@ -2154,41 +2869,10 @@
         }
       },
       "CreateRecipeRequestExample": {
-        "summary": "Create Recipe",
+        "summary": "Create Recipe (title only)",
+        "description": "Start with a title. Add details via PATCH and child endpoints.",
         "value": {
-          "title": "Sunday Pancakes",
-          "description": "Fluffy buttermilk pancakes for the family.",
-          "servings": 4,
-          "prepTimeMinutes": 10,
-          "cookTimeMinutes": 15,
-          "visibility": "PUBLIC",
-          "categories": ["BREAKFAST", "QUICK_MEAL"],
-          "ingredients": [
-            {
-              "ingredientName": "all-purpose flour",
-              "quantity": "2",
-              "unit": "cups"
-            },
-            {
-              "ingredientName": "eggs",
-              "quantity": "2",
-              "unit": null
-            }
-          ],
-          "steps": [
-            {
-              "stepNumber": 1,
-              "instruction": "Whisk dry ingredients in a large bowl."
-            },
-            {
-              "stepNumber": 2,
-              "instruction": "Add wet ingredients and mix until just combined."
-            },
-            {
-              "stepNumber": 3,
-              "instruction": "Cook on a griddle until golden brown."
-            }
-          ]
+          "title": "Sunday Pancakes"
         }
       },
       "RecipeResponseExample": {
@@ -2198,27 +2882,62 @@
           "data": {
             "id": "5fa85f64-5717-4562-b3fc-2c963f66afa8",
             "title": "Sunday Pancakes",
-            "description": "Fluffy buttermilk pancakes for the family.",
-            "servings": 4,
-            "prepTimeMinutes": 10,
-            "cookTimeMinutes": 15,
-            "visibility": "PUBLIC",
-            "categories": ["BREAKFAST", "QUICK_MEAL"],
-            "ingredients": [
-              {
-                "id": "8fa85f64-5717-4562-b3fc-2c963f66afa9",
-                "ingredientName": "all-purpose flour",
-                "quantity": "2",
-                "unit": "cups"
-              }
-            ],
-            "steps": [
-              {
-                "id": "9fa85f64-5717-4562-b3fc-2c963f66afaa",
-                "stepNumber": 1,
-                "instruction": "Whisk dry ingredients in a large bowl."
-              }
-            ],
+            "description": null,
+            "servings": null,
+            "prepTimeMinutes": null,
+            "cookTimeMinutes": null,
+            "visibility": "PRIVATE",
+            "categories": [],
+            "ingredients": [],
+            "steps": [],
+            "ownerId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "ownerUsername": "chris",
+            "createdAt": "2026-06-25T12:00:00Z",
+            "updatedAt": "2026-06-25T12:00:00Z"
+          },
+          "message": null,
+          "timestamp": "2026-06-25T12:00:01Z"
+        }
+      },
+      "AddRecipeIngredientExample": {
+        "summary": "Add ingredient",
+        "value": {
+          "ingredientName": "all-purpose flour",
+          "quantity": "2",
+          "unit": "cups"
+        }
+      },
+      "AddRecipeStepExample": {
+        "summary": "Add step",
+        "value": {
+          "instruction": "Whisk dry ingredients in a large bowl."
+        }
+      },
+      "CreateProjectRequestExample": {
+        "summary": "Create Project (title only)",
+        "description": "Start with a title. Enrich via PATCH, tasks, and labels.",
+        "value": {
+          "title": "Home Server"
+        }
+      },
+      "ProjectResponseExample": {
+        "summary": "Create Project",
+        "value": {
+          "success": true,
+          "data": {
+            "id": "4fa85f64-5717-4562-b3fc-2c963f66afa7",
+            "title": "Home Server",
+            "description": null,
+            "status": "IDEA",
+            "priority": "MEDIUM",
+            "category": "OTHER",
+            "startDate": null,
+            "dueDate": null,
+            "completedDate": null,
+            "coverImage": null,
+            "favorite": false,
+            "visibility": "PRIVATE",
+            "labels": [],
             "ownerId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
             "ownerUsername": "chris",
             "createdAt": "2026-06-25T12:00:00Z",

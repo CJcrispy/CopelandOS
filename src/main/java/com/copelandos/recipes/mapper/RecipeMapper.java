@@ -33,24 +33,32 @@ public class RecipeMapper {
         );
     }
 
+    public RecipeIngredientResponse toIngredientResponse(RecipeIngredient ingredient) {
+        return new RecipeIngredientResponse(
+                ingredient.getId(),
+                ingredient.getIngredient().getName(),
+                ingredient.getQuantity(),
+                ingredient.getUnit()
+        );
+    }
+
+    public RecipeStepResponse toStepResponse(RecipeStep step) {
+        return new RecipeStepResponse(
+                step.getId(),
+                step.getStepNumber(),
+                step.getInstruction()
+        );
+    }
+
     private List<RecipeIngredientResponse> mapIngredients(List<RecipeIngredient> ingredients) {
         return ingredients.stream()
-                .map(ingredient -> new RecipeIngredientResponse(
-                        ingredient.getId(),
-                        ingredient.getIngredient().getName(),
-                        ingredient.getQuantity(),
-                        ingredient.getUnit()
-                ))
+                .map(this::toIngredientResponse)
                 .toList();
     }
 
     private List<RecipeStepResponse> mapSteps(List<RecipeStep> steps) {
         return steps.stream()
-                .map(step -> new RecipeStepResponse(
-                        step.getId(),
-                        step.getStepNumber(),
-                        step.getInstruction()
-                ))
+                .map(this::toStepResponse)
                 .toList();
     }
 }
