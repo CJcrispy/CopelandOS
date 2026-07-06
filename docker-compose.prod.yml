@@ -42,9 +42,9 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-copelandos}
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "${PORT:-8080}:${PORT:-8080}"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${PORT:-8080}/actuator/health >/dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3

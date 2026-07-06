@@ -150,7 +150,7 @@ On first startup, when `OWNER_BOOTSTRAP_ENABLED=true` and no OWNER exists, the a
 
 **Development** defaults (`application-dev.yml`): username `chris`, password `ChangeMeImmediately1!` — change on first login.
 
-**Production:** set `OWNER_BOOTSTRAP_ENABLED=true` only for the **initial** deployment, provide `OWNER_USERNAME`, `OWNER_EMAIL`, `OWNER_DISPLAY_NAME`, and `OWNER_INITIAL_PASSWORD`, then set `OWNER_BOOTSTRAP_ENABLED=false` on all subsequent deploys.
+**Production:** set `OWNER_BOOTSTRAP_ENABLED=true` only for the **initial** deployment, provide `OWNER_USERNAME`, `OWNER_EMAIL`, `OWNER_DISPLAY_NAME`, and `OWNER_PASSWORD`, then set `OWNER_BOOTSTRAP_ENABLED=false` on all subsequent deploys.
 
 ## Authorization in code
 
@@ -188,12 +188,13 @@ Startup **fails fast** if any required production value is missing or if `JWT_SE
 | `LOGIN_RATE_LIMIT_ENABLED` | `true` | Enable login endpoint rate limiting |
 | `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` | `20` | Max login attempts per IP per window |
 | `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate limit sliding window |
-| `SERVER_PORT` | `8080` | HTTP port |
+| `PORT` | `8080` | HTTP port (ECS / container) |
+| `SERVER_PORT` | `8080` | Alias for local tooling |
 | `OWNER_BOOTSTRAP_ENABLED` | `false` | Create initial OWNER when none exists |
 | `OWNER_USERNAME` | — | Required when bootstrap enabled |
 | `OWNER_EMAIL` | — | Required when bootstrap enabled |
 | `OWNER_DISPLAY_NAME` | — | Required when bootstrap enabled |
-| `OWNER_INITIAL_PASSWORD` | — | Required when bootstrap enabled |
+| `OWNER_PASSWORD` | — | Required when bootstrap enabled |
 | `AUTH_MAX_FAILED_ATTEMPTS` | `5` | Login lockout threshold |
 | `AUTH_LOCKOUT_MINUTES` | `15` | Lockout duration |
 
@@ -292,11 +293,15 @@ The production image uses:
 
 For the initial deployment when no OWNER exists:
 
-1. Set `OWNER_BOOTSTRAP_ENABLED=true` in `.env` along with `OWNER_USERNAME`, `OWNER_EMAIL`, `OWNER_DISPLAY_NAME`, and a policy-compliant `OWNER_INITIAL_PASSWORD`.
+1. Set `OWNER_BOOTSTRAP_ENABLED=true` in `.env` along with `OWNER_USERNAME`, `OWNER_EMAIL`, `OWNER_DISPLAY_NAME`, and a policy-compliant `OWNER_PASSWORD`.
 2. Start the stack and log in via `POST /api/auth/login`.
 3. Set `OWNER_BOOTSTRAP_ENABLED=false` in `.env` and redeploy.
 
 OpenAPI spec: `openapi.json`. Security hardening: [docs/SECURITY.md](docs/SECURITY.md).
+
+### AWS ECS Fargate + RDS
+
+For cloud beta deployment on AWS (ECS Fargate, private RDS, Application Load Balancer, Vercel frontend), follow [docs/aws-deployment.md](docs/aws-deployment.md).
 
 ## Local development vs production
 

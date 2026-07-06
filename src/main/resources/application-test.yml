@@ -23,7 +23,7 @@ copelandos:
     username: ${OWNER_USERNAME:chris}
     email: ${OWNER_EMAIL:owner@copelandos.local}
     display-name: ${OWNER_DISPLAY_NAME:Owner}
-    password: ${OWNER_INITIAL_PASSWORD:ChangeMeImmediately1!}
+    password: ${OWNER_PASSWORD:${OWNER_INITIAL_PASSWORD:ChangeMeImmediately1!}}
 
   security:
     cors:

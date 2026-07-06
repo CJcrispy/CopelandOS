@@ -11,7 +11,7 @@ Recommendations for deploying CopelandOS securely. These complement built-in con
 
 ## Reverse Proxy
 
-Place nginx, Caddy, Traefik, or a cloud load balancer in front of the application:
+Place nginx, Caddy, Traefik, or an **AWS Application Load Balancer** in front of the application. Step-by-step AWS setup: [aws-deployment.md](aws-deployment.md).
 
 - Terminate TLS and forward `X-Forwarded-For` / `X-Forwarded-Proto` so client IP logging and rate limiting work correctly behind the proxy.
 - Limit request body size and idle timeouts at the edge.

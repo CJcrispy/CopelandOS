@@ -52,12 +52,12 @@ public class OwnerBootstrapService implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         CopelandOsProperties.OwnerProperties owner = copelandOsProperties.owner();
         if (!owner.bootstrapEnabled()) {
-            log.info("Owner bootstrap is disabled");
+            log.info("event=owner_bootstrap status=disabled");
             return;
         }
 
         if (roleRepository.countUsersByRoleName(Role.OWNER) > 0) {
-            log.info("OWNER account already exists — skipping bootstrap");
+            log.info("event=owner_bootstrap status=skipped reason=owner_exists");
             return;
         }
 
@@ -65,7 +65,7 @@ public class OwnerBootstrapService implements ApplicationRunner {
                 .orElseThrow(() -> new IllegalStateException("OWNER role not found — run Flyway migrations"));
 
         if (userRepository.existsByUsername(owner.username())) {
-            log.warn("Bootstrap username '{}' already exists without OWNER role", owner.username());
+            log.warn("event=owner_bootstrap status=skipped reason=username_conflict");
             return;
         }
 
@@ -81,7 +81,7 @@ public class OwnerBootstrapService implements ApplicationRunner {
         user.setRoles(Set.of(ownerRole));
         userRepository.save(user);
 
-        auditService.userCreated(null, user.getId(), user.getUsername());
-        log.warn("Bootstrapped OWNER '{}' — password change required on first login", user.getUsername());
+        auditService.ownerAction(null, "bootstrap_owner", "user", user.getId().toString(), "initial deployment");
+        log.info("event=owner_bootstrap status=completed userId={}", user.getId());
     }
 }
