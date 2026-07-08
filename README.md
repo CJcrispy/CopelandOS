@@ -89,6 +89,7 @@ All other routes require a valid JWT (including `/api/projects/**` and `/api/use
 | Method | Path | Who |
 |--------|------|-----|
 | GET | `/api/users` | Authenticated |
+| GET | `/api/users/me` | Authenticated (current user profile) |
 | GET | `/api/users/{id}` | Authenticated |
 | POST | `/api/users` | **OWNER** only |
 | PATCH | `/api/users/{id}` | **OWNER** only |

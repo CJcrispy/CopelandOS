@@ -43,6 +43,13 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(userService.list(pageable)));
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getCurrentUser(principal)));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getById(id)));

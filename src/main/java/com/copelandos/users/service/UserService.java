@@ -66,6 +66,11 @@ public class UserService {
         return userMapper.toResponse(findUserOrThrow(id));
     }
 
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser(UserPrincipal principal) {
+        return getById(principal.getId());
+    }
+
     @Transactional
     public UserResponse create(UserCreateRequest request, UserPrincipal actor) {
         if (userRepository.existsByUsername(request.username())) {

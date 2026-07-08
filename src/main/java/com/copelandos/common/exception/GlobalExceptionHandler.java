@@ -38,6 +38,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
 
 
 import java.time.Instant;
@@ -306,6 +308,38 @@ public class GlobalExceptionHandler {
 
 
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(
+
+            MethodArgumentTypeMismatchException ex,
+
+            HttpServletRequest request
+
+    ) {
+
+        String message = resolveTypeMismatchMessage(ex);
+
+        log.warn(
+
+                "event=type_mismatch path={} parameter={} value={} detail={}",
+
+                request.getRequestURI(),
+
+                ex.getName(),
+
+                ex.getValue(),
+
+                message
+
+        );
+
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", message, request, null);
+
+    }
+
+
+
     @ExceptionHandler(Exception.class)
 
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex, HttpServletRequest request) {
@@ -373,6 +407,18 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(status).body(body);
+
+    }
+
+    private static String resolveTypeMismatchMessage(MethodArgumentTypeMismatchException ex) {
+
+        if (ex.getRequiredType() == java.util.UUID.class) {
+
+            return "Invalid UUID format";
+
+        }
+
+        return "Invalid value for parameter '" + ex.getName() + "'";
 
     }
 
