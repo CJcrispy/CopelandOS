@@ -68,6 +68,7 @@ copelandos:
 
   security:
     cors:
+      # Comma-separated exact origins, e.g. https://copelandos.app
       allowed-origins: ${CORS_ALLOWED_ORIGINS}
     headers:
       hsts-enabled: ${HSTS_ENABLED:true}

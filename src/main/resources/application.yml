@@ -70,7 +70,8 @@ copelandos:
         - DELETE
         - OPTIONS
       allowed-headers:
-        - "*"
+        - Authorization
+        - Content-Type
       allow-credentials: true
     login-rate-limit:
       enabled: ${LOGIN_RATE_LIMIT_ENABLED:true}

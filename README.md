@@ -173,7 +173,7 @@ All secrets are supplied via **environment variables**. Copy `.env.example` to `
 | `DATABASE_USERNAME` | Database user |
 | `DATABASE_PASSWORD` | Database password |
 | `JWT_SECRET` | HMAC signing key (minimum 32 bytes) |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins, e.g. `https://app.example.com,https://www.example.com` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins, e.g. `https://copelandos.app` |
 
 Startup **fails fast** if any required production value is missing or if `JWT_SECRET` is too short.
 
@@ -204,7 +204,7 @@ Startup **fails fast** if any required production value is missing or if `JWT_SE
 |----------|-------------|
 | `DATABASE_URL` | `jdbc:postgresql://localhost:5432/copelandos` |
 | `JWT_SECRET` | Dev-only placeholder (32+ chars) |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000`, `http://localhost:5173` (in YAML) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` (override via env; dev YAML also allows `http://localhost:5173`) |
 
 ## Production deployment (Docker)
 

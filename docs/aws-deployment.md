@@ -154,7 +154,7 @@ Register a Fargate task definition with:
 | `DATABASE_PASSWORD` | From Secrets Manager |
 | `JWT_SECRET` | From Secrets Manager (min 32 bytes) |
 | `JWT_EXPIRATION_SECONDS` | `900` (optional; access token TTL) |
-| `CORS_ALLOWED_ORIGINS` | `https://your-app.vercel.app` (exact origin, no wildcards) |
+| `CORS_ALLOWED_ORIGINS` | `https://copelandos.app` (exact origin, no wildcards) |
 | `OWNER_BOOTSTRAP_ENABLED` | `true` for first deploy only, then `false` |
 | `OWNER_USERNAME` | Required when bootstrap enabled |
 | `OWNER_EMAIL` | Required when bootstrap enabled |
@@ -229,17 +229,17 @@ The health endpoint is **public** (no JWT). Only `health` and `info` actuator en
 
 The ALB terminates TLS. Containers receive HTTP with `X-Forwarded-Proto: https`. Spring Boot is configured with `server.forward-headers-strategy: framework` to honor forwarded headers without terminating TLS in the container.
 
-### 19. Configure Vercel production domain in CORS
+### 19. Configure production frontend origin in CORS
 
-Set `CORS_ALLOWED_ORIGINS` to your exact Vercel production URL:
+Set `CORS_ALLOWED_ORIGINS` to your exact frontend URL:
 
 ```
-https://your-app.vercel.app
+https://copelandos.app
 ```
 
-For preview deployments, add each exact preview origin as a comma-separated list. Wildcards (`*`) are rejected in production.
+For additional environments (e.g. preview deployments), add each exact origin as a comma-separated list. Wildcards (`*`) are rejected in production.
 
-Update the Vercel frontend API base URL to the ALB HTTPS endpoint.
+Point the frontend API base URL at the production API (`https://api.copelandos.app`).
 
 ### 20. Deploy and verify the API
 
