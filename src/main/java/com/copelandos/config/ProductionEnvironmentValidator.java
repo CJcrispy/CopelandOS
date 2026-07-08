@@ -27,7 +27,7 @@ final class ProductionEnvironmentValidator {
         requireProperty(environment, "spring.datasource.username", "DATABASE_USERNAME");
         requireProperty(environment, "spring.datasource.password", "DATABASE_PASSWORD");
 
-        String jwtSecret = properties.jwt().secret();
+        String jwtSecret = resolveJwtSecret(environment, properties);
         if (!StringUtils.hasText(jwtSecret)) {
             throw new IllegalStateException("JWT_SECRET must be set in production");
         }
@@ -43,13 +43,28 @@ final class ProductionEnvironmentValidator {
         }
         assertNoWildcardOrigins(allowedOrigins);
 
-        if (properties.owner().bootstrapEnabled()) {
-            requireText(properties.owner().username(), "OWNER_USERNAME");
-            requireText(properties.owner().email(), "OWNER_EMAIL");
-            requireText(properties.owner().displayName(), "OWNER_DISPLAY_NAME");
-            requireText(properties.owner().password(), "OWNER_PASSWORD");
-            passwordPolicyService.assertValid(properties.owner().password());
+        OwnerBootstrapSettingsResolver.ResolvedOwnerBootstrapSettings ownerBootstrap =
+                OwnerBootstrapSettingsResolver.resolve(environment, properties);
+
+        if (ownerBootstrap.bootstrapEnabled()) {
+            requireText(ownerBootstrap.username(), "OWNER_USERNAME");
+            requireText(ownerBootstrap.email(), "OWNER_EMAIL");
+            requireText(ownerBootstrap.displayName(), "OWNER_DISPLAY_NAME");
+            requireText(ownerBootstrap.password(), "OWNER_PASSWORD");
+            passwordPolicyService.assertValid(ownerBootstrap.password());
         }
+    }
+
+    private static String resolveJwtSecret(Environment environment, CopelandOsProperties properties) {
+        String fromEnvironment = environment.getProperty("JWT_SECRET");
+        if (StringUtils.hasText(fromEnvironment)) {
+            return fromEnvironment.trim();
+        }
+        String fromProperty = environment.getProperty("copelandos.jwt.secret");
+        if (StringUtils.hasText(fromProperty)) {
+            return fromProperty.trim();
+        }
+        return properties.jwt().secret();
     }
 
     private static void assertNoWildcardOrigins(List<String> allowedOrigins) {

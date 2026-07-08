@@ -1,5 +1,6 @@
 package com.copelandos.auth;
 
+import com.copelandos.support.PostgresTestSupport;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.copelandos.auth.dto.ChangePasswordRequest;
 import com.copelandos.auth.dto.LoginRequest;
@@ -26,23 +27,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("test")
 class AuthIntegrationTest {
 
     private static final String BOOTSTRAP_PASSWORD = "ChangeMeImmediately1!";
 
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("copelandos_test")
-            .withUsername("copelandos")
-            .withPassword("copelandos");
+    static PostgreSQLContainer<?> postgres = PostgresTestSupport.createContainer("copelandos_test");
 
     @DynamicPropertySource
     static void configureDatasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
+        PostgresTestSupport.registerDatasource(postgres, registry);
     }
 
     @Autowired

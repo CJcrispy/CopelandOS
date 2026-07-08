@@ -7,12 +7,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.SpringApplication;
 import org.springframework.mock.env.MockEnvironment;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ExtendWith(MockitoExtension.class)
 class ProductionEnvironmentValidatorTest {
+
+    private static final String BOOTSTRAP_PASSWORD = "BootstrapPass123!";
 
     @Mock
     private PasswordPolicyService passwordPolicyService;
@@ -65,15 +69,80 @@ class ProductionEnvironmentValidatorTest {
 
     @Test
     void failsWhenBootstrapEnabledWithoutOwnerPassword() {
-        CopelandOsProperties properties = productionProperties(
-                validJwtSecret(),
-                "https://app.example.com",
-                true
+        CopelandOsProperties properties = withOwner(
+                productionProperties(validJwtSecret(), "https://app.example.com", true),
+                true,
+                "owner",
+                "owner@example.com",
+                "Owner",
+                ""
         );
 
         assertThatThrownBy(() -> ProductionEnvironmentValidator.validate(environment, properties, passwordPolicyService))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("OWNER_PASSWORD must be set when OWNER_BOOTSTRAP_ENABLED=true");
+    }
+
+    @Test
+    void failsWhenBootstrapEnabledWithoutOwnerUsernameFromEnvironmentOrProperties() {
+        environment.setProperty("OWNER_BOOTSTRAP_ENABLED", "true");
+        environment.setProperty("OWNER_EMAIL", "owner@example.com");
+        environment.setProperty("OWNER_DISPLAY_NAME", "Owner");
+        environment.setProperty("OWNER_PASSWORD", BOOTSTRAP_PASSWORD);
+
+        CopelandOsProperties properties = withOwner(
+                productionProperties(validJwtSecret(), "https://app.example.com", true),
+                true,
+                "",
+                "",
+                "",
+                ""
+        );
+
+        assertThatThrownBy(() -> ProductionEnvironmentValidator.validate(environment, properties, passwordPolicyService))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("OWNER_USERNAME must be set when OWNER_BOOTSTRAP_ENABLED=true");
+    }
+
+    @Test
+    void failsWhenBootstrapEnabledWithoutOwnerPasswordFromEnvironmentOrProperties() {
+        environment.setProperty("OWNER_BOOTSTRAP_ENABLED", "true");
+        environment.setProperty("OWNER_USERNAME", "ecs-admin");
+        environment.setProperty("OWNER_EMAIL", "owner@example.com");
+        environment.setProperty("OWNER_DISPLAY_NAME", "Owner");
+
+        CopelandOsProperties properties = withOwner(
+                productionProperties(validJwtSecret(), "https://app.example.com", true),
+                true,
+                "",
+                "",
+                "",
+                ""
+        );
+
+        assertThatThrownBy(() -> ProductionEnvironmentValidator.validate(environment, properties, passwordPolicyService))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("OWNER_PASSWORD must be set when OWNER_BOOTSTRAP_ENABLED=true");
+    }
+
+    @Test
+    void passesWhenBootstrapEnabledWithOwnerCredentialsFromEnvironmentVariables() {
+        environment.setProperty("OWNER_BOOTSTRAP_ENABLED", "true");
+        environment.setProperty("OWNER_USERNAME", "ecs-admin");
+        environment.setProperty("OWNER_EMAIL", "owner@example.com");
+        environment.setProperty("OWNER_DISPLAY_NAME", "Owner");
+        environment.setProperty("OWNER_PASSWORD", BOOTSTRAP_PASSWORD);
+
+        CopelandOsProperties properties = withOwner(
+                productionProperties(validJwtSecret(), "https://app.example.com", true),
+                true,
+                "",
+                "",
+                "",
+                ""
+        );
+
+        ProductionEnvironmentValidator.validate(environment, properties, passwordPolicyService);
     }
 
     @Test
@@ -87,6 +156,20 @@ class ProductionEnvironmentValidatorTest {
         ProductionEnvironmentValidator.validate(environment, properties, passwordPolicyService);
     }
 
+    @Test
+    void environmentPostProcessorBridgesOwnerEnvironmentVariables() {
+        MockEnvironment bridgedEnvironment = new MockEnvironment()
+                .withProperty("OWNER_BOOTSTRAP_ENABLED", "true")
+                .withProperty("OWNER_USERNAME", "ecs-admin")
+                .withProperty("OWNER_PASSWORD", BOOTSTRAP_PASSWORD);
+
+        new OwnerBootstrapEnvironmentPostProcessor().postProcessEnvironment(bridgedEnvironment, new SpringApplication());
+
+        assertThat(bridgedEnvironment.getProperty("copelandos.owner.bootstrap-enabled")).isEqualTo("true");
+        assertThat(bridgedEnvironment.getProperty("copelandos.owner.username")).isEqualTo("ecs-admin");
+        assertThat(bridgedEnvironment.getProperty("copelandos.owner.password")).isEqualTo(BOOTSTRAP_PASSWORD);
+    }
+
     private static String validJwtSecret() {
         return "prod-test-jwt-secret-at-least-32-bytes-long";
     }
@@ -96,36 +179,59 @@ class ProductionEnvironmentValidatorTest {
             String corsOrigins,
             boolean bootstrapEnabled
     ) {
+        return withOwner(
+                new CopelandOsProperties(
+                        new CopelandOsProperties.JwtProperties(jwtSecret, 900, 604_800),
+                        new CopelandOsProperties.OwnerProperties(false, "", "", "", ""),
+                        new CopelandOsProperties.LockoutProperties(5, 15),
+                        new CopelandOsProperties.SecurityProperties(
+                                new CopelandOsProperties.CorsProperties(
+                                        corsOrigins.isBlank() ? java.util.List.of() : java.util.List.of(corsOrigins),
+                                        java.util.List.of("GET", "POST"),
+                                        java.util.List.of("*"),
+                                        true
+                                ),
+                                new CopelandOsProperties.LoginRateLimitProperties(true, 20, 60),
+                                new CopelandOsProperties.SecurityHeadersProperties(
+                                        "default-src 'self'",
+                                        true,
+                                        true,
+                                        "strict-origin-when-cross-origin",
+                                        "camera=()",
+                                        true,
+                                        31_536_000,
+                                        true
+                                ),
+                                new CopelandOsProperties.PasswordPolicyProperties(12, true, true, true, true)
+                        )
+                ),
+                bootstrapEnabled,
+                bootstrapEnabled ? "owner" : "",
+                bootstrapEnabled ? "owner@example.com" : "",
+                bootstrapEnabled ? "Owner" : "",
+                bootstrapEnabled ? BOOTSTRAP_PASSWORD : ""
+        );
+    }
+
+    private static CopelandOsProperties withOwner(
+            CopelandOsProperties properties,
+            boolean bootstrapEnabled,
+            String username,
+            String email,
+            String displayName,
+            String password
+    ) {
         return new CopelandOsProperties(
-                new CopelandOsProperties.JwtProperties(jwtSecret, 900, 604_800),
+                properties.jwt(),
                 new CopelandOsProperties.OwnerProperties(
                         bootstrapEnabled,
-                        bootstrapEnabled ? "owner" : "",
-                        bootstrapEnabled ? "owner@example.com" : "",
-                        bootstrapEnabled ? "Owner" : "",
-                        ""
+                        username,
+                        email,
+                        displayName,
+                        password
                 ),
-                new CopelandOsProperties.LockoutProperties(5, 15),
-                new CopelandOsProperties.SecurityProperties(
-                        new CopelandOsProperties.CorsProperties(
-                                corsOrigins.isBlank() ? java.util.List.of() : java.util.List.of(corsOrigins),
-                                java.util.List.of("GET", "POST"),
-                                java.util.List.of("*"),
-                                true
-                        ),
-                        new CopelandOsProperties.LoginRateLimitProperties(true, 20, 60),
-                        new CopelandOsProperties.SecurityHeadersProperties(
-                                "default-src 'self'",
-                                true,
-                                true,
-                                "strict-origin-when-cross-origin",
-                                "camera=()",
-                                true,
-                                31_536_000,
-                                true
-                        ),
-                        new CopelandOsProperties.PasswordPolicyProperties(12, true, true, true, true)
-                )
+                properties.lockout(),
+                properties.security()
         );
     }
 }
