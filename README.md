@@ -304,6 +304,12 @@ OpenAPI spec: `openapi.json`. Security hardening: [docs/SECURITY.md](docs/SECURI
 
 For cloud beta deployment on AWS (ECS Fargate, private RDS, Application Load Balancer, Vercel frontend), follow [docs/aws-deployment.md](docs/aws-deployment.md).
 
+### Home server: branches and automatic deploys
+
+- `main` is protected: changes only land through a pull request (no direct or force pushes, no exceptions).
+- Pushing to `test` deploys the test API (behind https://test.copelandos.app); merging a PR into `main` deploys prod (behind https://copelandos.app).
+- Deploys run on a self-hosted GitHub Actions runner on the server ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)): the environment's checkout is reset to the pushed commit and `docker compose -f docker-compose.prod.yml up -d --build --wait` rebuilds it, failing the run if the API or database don't become healthy. Flyway migrations run on API startup.
+
 ## Local development vs production
 
 | | Local | Production |
