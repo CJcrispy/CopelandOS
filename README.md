@@ -233,7 +233,7 @@ Stop:
 docker compose -f docker-compose.prod.yml down
 ```
 
-Data persists in the `copelandos_pgdata` volume across restarts. To remove data as well: `docker compose -f docker-compose.prod.yml down -v`.
+Data persists in the `<project>_copelandos_pgdata` volume (project = `COMPOSE_PROJECT_NAME`, default: the folder name) across restarts. To remove data as well: `docker compose -f docker-compose.prod.yml down -v`.
 
 ### Compose services
 
@@ -264,7 +264,7 @@ See [Configuration](#configuration) for the full list of optional variables (JWT
 ### Database initialization
 
 1. On first `up`, PostgreSQL creates the database and user from `POSTGRES_DB`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` in `.env`.
-2. Data is stored in the named volume `copelandos_pgdata` (`/var/lib/postgresql/data` inside the container).
+2. Data is stored in the volume `<project>_copelandos_pgdata` (`/var/lib/postgresql/data` inside the container).
 3. The postgres port is **not** exposed by default. Uncomment the `ports` block in `docker-compose.prod.yml` only if you need direct external access.
 
 ### Flyway migrations

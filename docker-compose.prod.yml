@@ -2,12 +2,15 @@
 #
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
+# Containers and the data volume are scoped to the compose project, so several
+# copies (e.g. prod and test) can run on one host: give each its own
+# COMPOSE_PROJECT_NAME and PORT in its .env.
+#
 # Flyway migrations run automatically on api startup.
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: copelandos-postgres
     restart: unless-stopped
     env_file:
       - .env
@@ -31,7 +34,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: copelandos-api
     restart: unless-stopped
     env_file:
       - .env
@@ -74,6 +76,5 @@ services:
 
 volumes:
   copelandos_pgdata:
-    name: copelandos_pgdata
   # copelandos_redis:
   #   name: copelandos_redis
