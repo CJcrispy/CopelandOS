@@ -19,7 +19,7 @@ jobs:
       # shortcut: fire-and-forget; a failed deploy shows in homelab-infra's
       # Actions tab and alerts Discord/ntfy, not here.
       - run: >
-          gh workflow run deploy.yml -R CJcrispy/homelab-infra
+          gh workflow run deploy.yml -R CJcrispy/homelab-infra --ref main
           -f repo="${{ github.event.repository.name }}"
           -f env="${{ github.ref_name == 'main' && 'prod' || 'test' }}"
           -f sha="${{ github.sha }}"
