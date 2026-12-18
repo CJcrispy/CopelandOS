@@ -1,0 +1,35 @@
+name: Deploy
+
+# main -> prod, test -> test, on the self-hosted runner on the home server.
+# Never runs for pull requests: the repo is public and the runner must not
+# execute code from forks.
+on:
+  push:
+    branches: [main, test]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref_name == 'main' || github.ref_name == 'test'
+    runs-on: [self-hosted, copelandos-deploy]
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'test' }}
+    timeout-minutes: 20
+    steps:
+      - name: Deploy backend and database
+        env:
+          ENV_DIR: /home/cjcrispy/copelandos/${{ github.ref_name == 'main' && 'prod' || 'test' }}/api
+        run: |
+          set -euo pipefail
+          cd "$ENV_DIR"
+          git fetch -q origin "$GITHUB_REF_NAME"
+          git reset -q --hard "$GITHUB_SHA"
+          docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 300
+          docker image prune -f >/dev/null
+          echo "Deployed $(git log --oneline -1) from $ENV_DIR"
