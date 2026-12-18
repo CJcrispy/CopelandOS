@@ -26,9 +26,10 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-    # Uncomment only when external DB access is required (avoid in production):
-    # ports:
-    #   - "${POSTGRES_PORT:-5432}:5432"
+    # Localhost only, for DB tools over an SSH tunnel; never reachable from the
+    # network. Give each environment on one host its own POSTGRES_PORT.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
 
   api:
     build:

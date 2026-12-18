@@ -265,7 +265,7 @@ See [Configuration](#configuration) for the full list of optional variables (JWT
 
 1. On first `up`, PostgreSQL creates the database and user from `POSTGRES_DB`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` in `.env`.
 2. Data is stored in the volume `<project>_copelandos_pgdata` (`/var/lib/postgresql/data` inside the container).
-3. The postgres port is **not** exposed by default. Uncomment the `ports` block in `docker-compose.prod.yml` only if you need direct external access.
+3. The postgres port is published on **127.0.0.1 only** (`POSTGRES_PORT`, default 5432), so it is reachable from the host itself (e.g. a DB tool over an SSH tunnel) but never from the network.
 
 ### Flyway migrations
 
@@ -309,6 +309,7 @@ For cloud beta deployment on AWS (ECS Fargate, private RDS, Application Load Bal
 - `main` is protected: changes only land through a pull request (no direct or force pushes, no exceptions).
 - Pushing to `test` deploys the test API (behind https://test.copelandos.app); merging a PR into `main` deploys prod (behind https://copelandos.app).
 - Deploys run on a self-hosted GitHub Actions runner on the server ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)): the environment's checkout is reset to the pushed commit and `docker compose -f docker-compose.prod.yml up -d --build --wait` rebuilds it, failing the run if the API or database don't become healthy. Flyway migrations run on API startup.
+- DB access (e.g. DBeaver): SSH tunnel to the server, then `localhost:5432` (prod) or `localhost:5433` (test); credentials are in that environment's `api/.env`.
 
 ## Local development vs production
 
