@@ -17,6 +17,8 @@ com.copelandos
 ├── books         # Book collection module
 ├── games         # Game collection module
 ├── recipes       # Cookbook module
+├── colognes      # Cologne collection module
+├── photos        # Uploaded photos
 └── project       # Projects, tasks, and labels
 ```
 
@@ -81,6 +83,8 @@ Authorization: Bearer <accessToken>
 | GET | `/api/books/**` |
 | GET | `/api/games/**` |
 | GET | `/api/recipes/**` |
+| GET | `/api/colognes` |
+| GET | `/api/photos/{id}` |
 
 All other routes require a valid JWT (including `/api/projects/**` and `/api/users/**`).
 
@@ -115,13 +119,15 @@ Authenticated endpoints. **Create with title only** — defaults: `IDEA`, `MEDIU
 
 ## Recipes (`/api/recipes`)
 
-Public GET for guests. **Create with title only** — defaults: `PRIVATE`, empty ingredients/steps/categories. Enrich via PATCH and child endpoints.
+Public GET for guests. Create and replace take the whole recipe; only the title is required, and it defaults to `PRIVATE`.
 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/recipes` | List recipes |
 | GET | `/api/recipes/{id}` | Get recipe |
 | POST | `/api/recipes` | Create recipe (**title** required) |
+| POST | `/api/recipes/import` | Read a recipe from a web page, without saving it |
+| PUT | `/api/recipes/{id}` | Replace the whole recipe |
 | PATCH | `/api/recipes/{id}` | Update metadata |
 | DELETE | `/api/recipes/{id}` | Delete recipe |
 | POST | `/api/recipes/{id}/ingredients` | Add ingredient |
@@ -132,6 +138,21 @@ Public GET for guests. **Create with title only** — defaults: `PRIVATE`, empty
 | DELETE | `/api/recipes/{id}/steps/{stepId}` | Remove step |
 | POST | `/api/recipes/{id}/categories` | Add category |
 | DELETE | `/api/recipes/{id}/categories/{categoryId}` | Remove category (`categoryId` = enum value) |
+
+## Colognes (`/api/colognes`)
+
+Public GET for guests. Records default to `PRIVATE`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET, POST | `/api/colognes` | List or add bottles (**name**, **color**, **remainingPercent** required) |
+| PUT, DELETE | `/api/colognes/{id}` | Replace or delete a bottle |
+
+PUT is a full replacement: omitted fields are cleared.
+
+## Photos (`/api/photos`)
+
+`POST` a JPEG (up to 5 MB, login required) and store the returned path as an item's image. `GET /api/photos/{id}` needs no login: anyone with the full address can open the photo.
 
 ## Household (`/api/household`)
 

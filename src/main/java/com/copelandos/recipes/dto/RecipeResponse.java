@@ -16,6 +16,8 @@ public record RecipeResponse(
         Integer prepTimeMinutes,
         Integer cookTimeMinutes,
         Visibility visibility,
+        String imageUrl,
+        String sourceUrl,
         Set<RecipeCategory> categories,
         List<RecipeIngredientResponse> ingredients,
         List<RecipeStepResponse> steps,

@@ -9,7 +9,6 @@ import com.copelandos.recipes.entity.Ingredient;
 import com.copelandos.recipes.entity.Recipe;
 import com.copelandos.recipes.entity.RecipeIngredient;
 import com.copelandos.recipes.mapper.RecipeMapper;
-import com.copelandos.recipes.repository.IngredientRepository;
 import com.copelandos.recipes.repository.RecipeIngredientRepository;
 import com.copelandos.security.UserPrincipal;
 import org.springframework.stereotype.Service;
@@ -22,20 +21,17 @@ public class RecipeIngredientService {
 
     private final RecipeService recipeService;
     private final RecipeIngredientRepository recipeIngredientRepository;
-    private final IngredientRepository ingredientRepository;
     private final RecipeMapper recipeMapper;
     private final OwnedContentAccessHelper accessHelper;
 
     public RecipeIngredientService(
             RecipeService recipeService,
             RecipeIngredientRepository recipeIngredientRepository,
-            IngredientRepository ingredientRepository,
             RecipeMapper recipeMapper,
             OwnedContentAccessHelper accessHelper
     ) {
         this.recipeService = recipeService;
         this.recipeIngredientRepository = recipeIngredientRepository;
-        this.ingredientRepository = ingredientRepository;
         this.recipeMapper = recipeMapper;
         this.accessHelper = accessHelper;
     }
@@ -49,7 +45,7 @@ public class RecipeIngredientService {
         Recipe recipe = recipeService.findRecipeOrThrow(recipeId);
         accessHelper.assertCanModify(currentUser, recipe);
 
-        Ingredient ingredient = resolveIngredient(request.ingredientName());
+        Ingredient ingredient = recipeService.resolveIngredient(request.ingredientName());
         if (recipeIngredientRepository.existsByRecipeIdAndIngredientId(recipeId, ingredient.getId())) {
             throw new IllegalArgumentException("Ingredient already added to this recipe");
         }
@@ -59,6 +55,7 @@ public class RecipeIngredientService {
         recipeIngredient.setIngredient(ingredient);
         recipeIngredient.setQuantity(request.quantity());
         recipeIngredient.setUnit(request.unit());
+        recipeIngredient.setSortOrder(recipeIngredientRepository.findMaxSortOrderByRecipeId(recipeId) + 1);
 
         return recipeMapper.toIngredientResponse(recipeIngredientRepository.save(recipeIngredient));
     }
@@ -76,7 +73,7 @@ public class RecipeIngredientService {
         RecipeIngredient recipeIngredient = findIngredientOrThrow(recipeId, ingredientId);
 
         if (request.ingredientName() != null) {
-            Ingredient ingredient = resolveIngredient(request.ingredientName());
+            Ingredient ingredient = recipeService.resolveIngredient(request.ingredientName());
             if (!ingredient.getId().equals(recipeIngredient.getIngredient().getId())
                     && recipeIngredientRepository.existsByRecipeIdAndIngredientId(recipeId, ingredient.getId())) {
                 throw new IllegalArgumentException("Ingredient already added to this recipe");
@@ -105,11 +102,5 @@ public class RecipeIngredientService {
     private RecipeIngredient findIngredientOrThrow(UUID recipeId, UUID ingredientId) {
         return recipeIngredientRepository.findByIdAndRecipeId(ingredientId, recipeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ingredient not found"));
-    }
-
-    private Ingredient resolveIngredient(String name) {
-        String trimmed = name.trim();
-        return ingredientRepository.findByNameIgnoreCase(trimmed)
-                .orElseGet(() -> ingredientRepository.save(new Ingredient(trimmed)));
     }
 }
