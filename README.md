@@ -133,17 +133,30 @@ Public GET for guests. **Create with title only** — defaults: `PRIVATE`, empty
 | POST | `/api/recipes/{id}/categories` | Add category |
 | DELETE | `/api/recipes/{id}/categories/{categoryId}` | Remove category (`categoryId` = enum value) |
 
+## Household (`/api/household`)
+
+People and contacts for the command center. Always requires a login. Records default to `FAMILY` and can never be `PUBLIC`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET, POST | `/api/household/people` | List or add people (**name** required) |
+| PUT, DELETE | `/api/household/people/{id}` | Replace or delete a person (their contacts are kept) |
+| GET, POST | `/api/household/contacts` | List or add contacts (**name**, **category** required) |
+| PUT, DELETE | `/api/household/contacts/{id}` | Replace or delete a contact |
+
+PUT is a full replacement: omitted fields are cleared.
+
 ## Roles
 
 | Role | Access |
 |------|--------|
 | **OWNER** | Full system access (`*:*`) |
-| **MEMBER** | Create/edit/delete own content |
+| **MEMBER** | Create/edit/delete own content, read `FAMILY` content |
 | **GUEST** | Public read only (anonymous GET) |
 
 ## Ownership pattern
 
-Content entities extend `OwnedEntity` (has `owner`). Services call `OwnershipAuthorizationService.assertCanModify()` before update/delete. Visibility (`PUBLIC`, `FAMILY`, `PRIVATE`) controls read access via `VisibilityAuthorizationService`.
+Content entities extend `OwnedEntity` (has `owner`). Services call `OwnershipAuthorizationService.assertCanModify()` before update/delete. Visibility (`PUBLIC`, `FAMILY`, `PRIVATE`) controls read access via `VisibilityAuthorizationService`: `FAMILY` records are readable by every signed-in OWNER or MEMBER.
 
 ## Bootstrap OWNER account
 
