@@ -13,6 +13,10 @@
   ],
   "tags": [
     {
+      "name": "Colognes",
+      "description": "Cologne collection"
+    },
+    {
       "name": "Authentication",
       "description": "Login and credential management"
     },
@@ -39,6 +43,10 @@
     {
       "name": "Household",
       "description": "People and contacts for the household command center. Always requires a login; records are never public."
+    },
+    {
+      "name": "Photos",
+      "description": "Photos uploaded by the family"
     }
   ],
   "security": [
@@ -47,6 +55,139 @@
     }
   ],
   "paths": {
+    "/api/colognes": {
+      "get": {
+        "tags": [
+          "Colognes"
+        ],
+        "summary": "List colognes",
+        "operationId": "listColognes",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "All colognes visible to the caller, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCologneList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Colognes"
+        ],
+        "summary": "Add a cologne",
+        "description": "`visibility` defaults to `PRIVATE`.",
+        "operationId": "createCologne",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CologneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCologne"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/colognes/{id}": {
+      "put": {
+        "tags": [
+          "Colognes"
+        ],
+        "summary": "Replace a cologne",
+        "description": "Full replacement: omitted fields are cleared.",
+        "operationId": "replaceCologne",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CologneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCologne"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Colognes"
+        ],
+        "summary": "Delete a cologne",
+        "operationId": "deleteCologne",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/api/household/people": {
       "get": {
         "tags": [
@@ -1153,7 +1294,7 @@
       "post": {
         "tags": ["Recipes"],
         "summary": "Create a recipe",
-        "description": "Creates a recipe owned by the authenticated user with **title only**.\n\nDefaults: `visibility` = `PRIVATE`; no ingredients, steps, or categories.\n\nEnrich the recipe afterward using PATCH and the ingredients, steps, and categories endpoints.",
+        "description": "Creates a recipe owned by the authenticated user. Only the title is required.\n\nDefaults: `visibility` = `PRIVATE`; no ingredients, steps, or categories.",
         "operationId": "createRecipe",
         "requestBody": {
           "required": true,
@@ -1229,6 +1370,51 @@
           }
         }
       },
+      "put": {
+        "tags": ["Recipes"],
+        "summary": "Replace a recipe",
+        "description": "Full replacement, including ingredients, steps and categories: omitted fields are cleared.",
+        "operationId": "replaceRecipe",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRecipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
       "patch": {
         "tags": ["Recipes"],
         "summary": "Update a recipe",
@@ -1293,6 +1479,109 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/recipes/import": {
+      "post": {
+        "tags": ["Recipes"],
+        "summary": "Read a recipe from a web page",
+        "description": "Reads the recipe data that recipe sites embed in their pages. Nothing is saved. Only public websites are allowed.",
+        "operationId": "importRecipe",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipe found on the page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRecipeImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/photos": {
+      "post": {
+        "tags": ["Photos"],
+        "summary": "Upload a photo",
+        "description": "JPEG only, up to 5 MB.",
+        "operationId": "uploadPhoto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Photo saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePhoto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/photos/{id}": {
+      "get": {
+        "tags": ["Photos"],
+        "summary": "Open a photo",
+        "description": "Needs no login, so that pages can show it. Anyone with the full address can open it.",
+        "operationId": "getPhoto",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1948,6 +2237,246 @@
       }
     },
     "schemas": {
+      "Season": {
+        "type": "string",
+        "enum": [
+          "SPRING",
+          "SUMMER",
+          "FALL",
+          "WINTER"
+        ]
+      },
+      "CologneRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "color",
+          "remainingPercent"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "house": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
+            "description": "The brand that makes it"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2048,
+            "description": "Web address, or a path returned by `POST /api/photos`"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$",
+            "description": "Colour of the juice"
+          },
+          "topNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "heartNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "baseNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Season"
+            }
+          },
+          "sizeMl": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "remainingPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "Cologne": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color",
+          "seasons",
+          "remainingPercent",
+          "visibility",
+          "ownerId",
+          "ownerUsername",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "house": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
+            "description": "The brand that makes it"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2048,
+            "description": "Web address, or a path returned by `POST /api/photos`"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$",
+            "description": "Colour of the juice"
+          },
+          "topNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "heartNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "baseNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Season"
+            }
+          },
+          "sizeMl": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "remainingPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerUsername": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseCologne": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Cologne"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseCologneList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Cologne"
+                }
+              }
+            }
+          }
+        ]
+      },
       "HouseholdVisibility": {
         "type": "string",
         "description": "Household records can never be PUBLIC.",
@@ -2857,7 +3386,7 @@
       },
       "RecipeIngredient": {
         "type": "object",
-        "required": ["id", "ingredientName", "quantity"],
+        "required": ["id", "ingredientName"],
         "properties": {
           "id": {
             "type": "string",
@@ -2868,7 +3397,7 @@
             "description": "Ingredient name (find-or-create on write)"
           },
           "quantity": {
-            "type": "string",
+            "type": ["string", "null"],
             "maxLength": 50
           },
           "unit": {
@@ -2879,19 +3408,19 @@
       },
       "RecipeIngredientRequest": {
         "type": "object",
-        "required": ["ingredientName", "quantity"],
+        "required": ["ingredientName"],
         "properties": {
           "ingredientName": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 255
           },
           "quantity": {
-            "type": "string",
-            "minLength": 1,
+            "type": ["string", "null"],
             "maxLength": 50
           },
           "unit": {
-            "type": "string",
+            "type": ["string", "null"],
             "maxLength": 50
           }
         }
@@ -2961,6 +3490,16 @@
           "visibility": {
             "$ref": "#/components/schemas/Visibility"
           },
+          "imageUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Web address, or an `/api/photos/{id}` path on this API"
+          },
+          "sourceUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Page the recipe came from"
+          },
           "categories": {
             "type": "array",
             "items": {
@@ -3000,12 +3539,65 @@
       "RecipeCreateRequest": {
         "type": "object",
         "required": ["title"],
-        "description": "Minimum create payload. Enrich the recipe afterward with PATCH and child-resource endpoints.",
+        "description": "A whole recipe. Only the title is required. When replacing, anything left out is cleared.",
         "properties": {
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 5000
+          },
+          "servings": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "prepTimeMinutes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "cookTimeMinutes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility",
+            "description": "Defaults to `PRIVATE` when omitted"
+          },
+          "imageUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Web address, or a path returned by `POST /api/photos`"
+          },
+          "sourceUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Page the recipe came from"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCategory"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientRequest"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5000
+            },
+            "description": "Instructions in order"
           }
         }
       },
@@ -3472,6 +4064,110 @@
             }
           }
         ]
+      },
+      "RecipeImportRequest": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
+      },
+      "RecipeImport": {
+        "type": "object",
+        "description": "What the page says, for the user to check. Nothing is saved.",
+        "required": ["title", "sourceUrl", "categories", "ingredients", "steps"],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 5000
+          },
+          "servings": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "prepTimeMinutes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "cookTimeMinutes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "imageUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Photo on the page"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCategory"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Lines as written, e.g. `2 cups flour`"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Photo": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Path on this API, to store as an item's image"
+          }
+        }
+      },
+      "ApiResponseRecipeImport": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/RecipeImport"
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponsePhoto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Photo"
+              }
+            }
+          }
+        ]
       }
     },
     "examples": {
@@ -3562,7 +4258,7 @@
       },
       "CreateRecipeRequestExample": {
         "summary": "Create Recipe (title only)",
-        "description": "Start with a title. Add details via PATCH and child endpoints.",
+        "description": "Only the title is required. Everything else can be sent now or later.",
         "value": {
           "title": "Sunday Pancakes"
         }
@@ -3579,6 +4275,8 @@
             "prepTimeMinutes": null,
             "cookTimeMinutes": null,
             "visibility": "PRIVATE",
+            "imageUrl": null,
+            "sourceUrl": null,
             "categories": [],
             "ingredients": [],
             "steps": [],

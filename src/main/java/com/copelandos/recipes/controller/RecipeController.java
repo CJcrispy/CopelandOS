@@ -4,9 +4,12 @@ import com.copelandos.common.dto.ApiResponse;
 import com.copelandos.common.dto.PageResponse;
 import com.copelandos.recipes.dto.RecipeCreateRequest;
 import com.copelandos.recipes.dto.RecipeFilterCriteria;
+import com.copelandos.recipes.dto.RecipeImportRequest;
+import com.copelandos.recipes.dto.RecipeImportResponse;
 import com.copelandos.recipes.dto.RecipeResponse;
 import com.copelandos.recipes.dto.RecipeUpdateRequest;
 import com.copelandos.recipes.entity.RecipeCategory;
+import com.copelandos.recipes.service.RecipeImportService;
 import com.copelandos.recipes.service.RecipeService;
 import com.copelandos.security.UserPrincipal;
 import jakarta.validation.Valid;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,9 +37,11 @@ import java.util.UUID;
 public class RecipeController {
 
     private final RecipeService recipeService;
+    private final RecipeImportService recipeImportService;
 
-    public RecipeController(RecipeService recipeService) {
+    public RecipeController(RecipeService recipeService, RecipeImportService recipeImportService) {
         this.recipeService = recipeService;
+        this.recipeImportService = recipeImportService;
     }
 
     @GetMapping
@@ -66,6 +72,22 @@ public class RecipeController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(recipeService.create(request, principal)));
+    }
+
+    @PostMapping("/import")
+    public ResponseEntity<ApiResponse<RecipeImportResponse>> importFromPage(
+            @Valid @RequestBody RecipeImportRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(recipeImportService.importFrom(request.url())));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<RecipeResponse>> replace(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody RecipeCreateRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(recipeService.replace(id, request, principal)));
     }
 
     @PatchMapping("/{id}")
