@@ -37,6 +37,10 @@
       "description": "Personal cookbook. Create with title only, then add ingredients, steps, and categories via dedicated endpoints."
     },
     {
+      "name": "Lookup",
+      "description": "Find books and games by name to fill in the add forms"
+    },
+    {
       "name": "Projects",
       "description": "Project organization (software, home, engineering, hobbies). Create with title only, then enrich via PATCH and child endpoints."
     },
@@ -1509,6 +1513,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseRecipeImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/lookup/books": {
+      "get": {
+        "tags": ["Lookup"],
+        "summary": "Find books by name",
+        "description": "Searches Open Library so the add form can be filled in. Nothing is saved.",
+        "operationId": "lookupBooks",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 8 matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBookMatchList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/lookup/games": {
+      "get": {
+        "tags": ["Lookup"],
+        "summary": "Find games by name",
+        "description": "Searches RAWG so the add form can be filled in. Nothing is saved. Answers 400 when the server has no RAWG key.",
+        "operationId": "lookupGames",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 8 matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGameMatchList"
                 }
               }
             }
@@ -4149,6 +4229,93 @@
             "properties": {
               "data": {
                 "$ref": "#/components/schemas/RecipeImport"
+              }
+            }
+          }
+        ]
+      },
+      "BookMatch": {
+        "type": "object",
+        "description": "A book found by name, for the user to pick and check. Nothing is saved.",
+        "required": ["title", "genre"],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": ["string", "null"]
+          },
+          "author": {
+            "type": ["string", "null"]
+          },
+          "coverImage": {
+            "type": ["string", "null"]
+          },
+          "genre": {
+            "$ref": "#/components/schemas/BookGenre"
+          },
+          "firstPublishYear": {
+            "type": ["integer", "null"]
+          }
+        }
+      },
+      "GameMatch": {
+        "type": "object",
+        "description": "A game found by name, for the user to pick and check. Nothing is saved.",
+        "required": ["title", "genre", "platforms"],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "releaseDate": {
+            "type": ["string", "null"],
+            "format": "date"
+          },
+          "coverImage": {
+            "type": ["string", "null"]
+          },
+          "genre": {
+            "$ref": "#/components/schemas/GameGenre"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Platform"
+            }
+          }
+        }
+      },
+      "ApiResponseBookMatchList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BookMatch"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ApiResponseGameMatchList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GameMatch"
+                }
               }
             }
           }

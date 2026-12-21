@@ -56,6 +56,10 @@ info:
     description: CopelandOS family management platform
 
 copelandos:
+  lookup:
+    # Free key from rawg.io/apidocs. Empty turns game search off; book search needs no key.
+    rawg-api-key: ${RAWG_API_KEY:}
+
   jwt:
     access-token-expiration-seconds: ${JWT_ACCESS_TOKEN_EXPIRATION_SECONDS:${JWT_EXPIRATION_SECONDS:900}}
     refresh-token-expiration-seconds: ${JWT_REFRESH_TOKEN_EXPIRATION_SECONDS:604800}
