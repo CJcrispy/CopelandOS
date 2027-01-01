@@ -352,8 +352,9 @@ For cloud beta deployment on AWS (ECS Fargate, private RDS, Application Load Bal
 
 ### Home server: branches and automatic deploys
 
-- `main` is protected: changes only land through a pull request (no direct or force pushes, no exceptions).
-- Pushing to `test` deploys the test API (behind https://test.copelandos.app); merging a PR into `main` deploys prod (behind https://copelandos.app).
+- `main` and `test` are protected: changes only land through a pull request (no direct or force pushes, no exceptions).
+- Every pull request runs the [UI tests](https://github.com/CJcrispy/copelandos-ui-tests) ([pr-tests.yml](.github/workflows/pr-tests.yml)), which must pass before it can merge. It also needs approval from a code owner ([CODEOWNERS](.github/CODEOWNERS)); repo admins can merge their own without it.
+- Merging a PR into `test` deploys the test API (behind https://test.copelandos.app); merging a PR into `main` deploys prod (behind https://copelandos.app).
 - [.github/workflows/deploy.yml](.github/workflows/deploy.yml) asks the private `homelab-infra` repo to deploy the pushed commit: its runner on the server resets the environment's checkout to that commit and runs `docker compose up -d --build --wait` (the env's `.env` sets `COMPOSE_FILE=docker-compose.prod.yml`), failing if the API or database don't become healthy. A failed deploy alerts Discord and ntfy and shows in `homelab-infra`'s Actions tab. Flyway migrations run on API startup.
 - DB access (e.g. DBeaver): SSH tunnel to the server, then `localhost:5432` (prod) or `localhost:5433` (test); credentials are in that environment's `api/.env`.
 

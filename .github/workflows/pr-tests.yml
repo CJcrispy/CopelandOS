@@ -1,0 +1,16 @@
+# Runs the UI suite against this pull request. Branch rules require it to pass before merging.
+name: PR tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-tests:
+    uses: CJcrispy/copelandos-ui-tests/.github/workflows/ui-tests.yml@main
