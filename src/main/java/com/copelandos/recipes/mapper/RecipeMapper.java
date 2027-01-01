@@ -23,6 +23,8 @@ public class RecipeMapper {
                 recipe.getPrepTimeMinutes(),
                 recipe.getCookTimeMinutes(),
                 recipe.getVisibility(),
+                recipe.getImageUrl(),
+                recipe.getSourceUrl(),
                 new LinkedHashSet<>(recipe.getCategories()),
                 mapIngredients(recipe.getIngredients()),
                 mapSteps(recipe.getSteps()),

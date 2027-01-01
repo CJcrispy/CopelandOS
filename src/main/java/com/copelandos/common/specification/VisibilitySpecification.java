@@ -13,7 +13,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 /**
  * Builds visibility predicates for owned content list queries.
- * {@link Visibility#FAMILY} is excluded until household sharing is implemented.
+ * Keep in step with {@link com.copelandos.security.VisibilityAuthorizationService}.
  */
 public final class VisibilitySpecification {
 
@@ -33,11 +33,11 @@ public final class VisibilitySpecification {
             }
             Join<T, User> owner = root.join("owner", JoinType.INNER);
             Predicate isPublic = cb.equal(root.get("visibility"), Visibility.PUBLIC);
-            Predicate isOwnPrivate = cb.and(
-                    cb.equal(root.get("visibility"), Visibility.PRIVATE),
-                    cb.equal(owner.get("id"), currentUser.getId())
-            );
-            return cb.or(isPublic, isOwnPrivate);
+            Predicate isOwn = cb.equal(owner.get("id"), currentUser.getId());
+            if (currentUser.hasRole(Role.MEMBER)) {
+                return cb.or(isPublic, isOwn, cb.equal(root.get("visibility"), Visibility.FAMILY));
+            }
+            return cb.or(isPublic, isOwn);
         };
     }
 }

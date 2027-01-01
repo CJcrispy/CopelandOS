@@ -17,6 +17,9 @@ com.copelandos
 ├── books         # Book collection module
 ├── games         # Game collection module
 ├── recipes       # Cookbook module
+├── colognes      # Cologne collection module
+├── photos        # Uploaded photos
+├── goals         # Yearly goals and bingo card
 └── project       # Projects, tasks, and labels
 ```
 
@@ -81,6 +84,8 @@ Authorization: Bearer <accessToken>
 | GET | `/api/books/**` |
 | GET | `/api/games/**` |
 | GET | `/api/recipes/**` |
+| GET | `/api/colognes` |
+| GET | `/api/photos/{id}` |
 
 All other routes require a valid JWT (including `/api/projects/**` and `/api/users/**`).
 
@@ -115,13 +120,15 @@ Authenticated endpoints. **Create with title only** — defaults: `IDEA`, `MEDIU
 
 ## Recipes (`/api/recipes`)
 
-Public GET for guests. **Create with title only** — defaults: `PRIVATE`, empty ingredients/steps/categories. Enrich via PATCH and child endpoints.
+Public GET for guests. Create and replace take the whole recipe; only the title is required, and it defaults to `PRIVATE`.
 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/recipes` | List recipes |
 | GET | `/api/recipes/{id}` | Get recipe |
 | POST | `/api/recipes` | Create recipe (**title** required) |
+| POST | `/api/recipes/import` | Read a recipe from a web page, without saving it |
+| PUT | `/api/recipes/{id}` | Replace the whole recipe |
 | PATCH | `/api/recipes/{id}` | Update metadata |
 | DELETE | `/api/recipes/{id}` | Delete recipe |
 | POST | `/api/recipes/{id}/ingredients` | Add ingredient |
@@ -133,17 +140,56 @@ Public GET for guests. **Create with title only** — defaults: `PRIVATE`, empty
 | POST | `/api/recipes/{id}/categories` | Add category |
 | DELETE | `/api/recipes/{id}/categories/{categoryId}` | Remove category (`categoryId` = enum value) |
 
+## Colognes (`/api/colognes`)
+
+Public GET for guests. Records default to `PRIVATE`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET, POST | `/api/colognes` | List or add bottles (**name**, **color**, **remainingPercent** required) |
+| PUT, DELETE | `/api/colognes/{id}` | Replace or delete a bottle |
+
+PUT is a full replacement: omitted fields are cleared.
+
+## Photos (`/api/photos`)
+
+`POST` a JPEG (up to 5 MB, login required) and store the returned path as an item's image. `GET /api/photos/{id}` needs no login: anyone with the full address can open the photo.
+
+## Household (`/api/household`)
+
+People and contacts for the command center. Always requires a login. Records default to `FAMILY` and can never be `PUBLIC`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET, POST | `/api/household/people` | List or add people (**name** required) |
+| PUT, DELETE | `/api/household/people/{id}` | Replace or delete a person (their contacts are kept) |
+| GET, POST | `/api/household/contacts` | List or add contacts (**name**, **category** required) |
+| PUT, DELETE | `/api/household/contacts/{id}` | Replace or delete a contact |
+
+PUT is a full replacement: omitted fields are cleared.
+
+## Goals (`/api/goals`)
+
+Yearly goals and their squares on a 5x5 bingo card (24 goals and a free middle square). Always requires a login. People only ever see their own, OWNER included.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/goals?year=2027` | List goals |
+| POST | `/api/goals` | Add goals (**year**, **titles** required); each gets a random empty square |
+| POST | `/api/goals/shuffle?year=2027` | Deal a new card |
+| PUT, DELETE | `/api/goals/{id}` | Update (**title**, **done** required) or delete a goal |
+
 ## Roles
 
 | Role | Access |
 |------|--------|
 | **OWNER** | Full system access (`*:*`) |
-| **MEMBER** | Create/edit/delete own content |
+| **MEMBER** | Create/edit/delete own content, read `FAMILY` content |
 | **GUEST** | Public read only (anonymous GET) |
 
 ## Ownership pattern
 
-Content entities extend `OwnedEntity` (has `owner`). Services call `OwnershipAuthorizationService.assertCanModify()` before update/delete. Visibility (`PUBLIC`, `FAMILY`, `PRIVATE`) controls read access via `VisibilityAuthorizationService`.
+Content entities extend `OwnedEntity` (has `owner`). Services call `OwnershipAuthorizationService.assertCanModify()` before update/delete. Visibility (`PUBLIC`, `FAMILY`, `PRIVATE`) controls read access via `VisibilityAuthorizationService`: `FAMILY` records are readable by every signed-in OWNER or MEMBER.
 
 ## Bootstrap OWNER account
 

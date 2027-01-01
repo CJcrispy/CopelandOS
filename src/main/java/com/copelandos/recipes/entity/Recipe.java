@@ -48,6 +48,12 @@ public class Recipe extends OwnedEntity implements VisibilityAware {
     @Column(name = "cook_time_minutes")
     private Integer cookTimeMinutes;
 
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
+    @Column(name = "source_url", length = 2048)
+    private String sourceUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Visibility visibility = Visibility.PRIVATE;
@@ -59,6 +65,7 @@ public class Recipe extends OwnedEntity implements VisibilityAware {
     private Set<RecipeCategory> categories = new HashSet<>();
 
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderBy("sortOrder ASC")
     private List<RecipeIngredient> ingredients = new ArrayList<>();
 
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

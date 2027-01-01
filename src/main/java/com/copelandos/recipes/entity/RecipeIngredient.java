@@ -29,9 +29,12 @@ public class RecipeIngredient extends BaseEntity {
     @JoinColumn(name = "ingredient_id", nullable = false)
     private Ingredient ingredient;
 
-    @Column(nullable = false, length = 50)
+    @Column(length = 50)
     private String quantity;
 
     @Column(length = 50)
     private String unit;
+
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
 }
