@@ -19,6 +19,7 @@ com.copelandos
 ├── recipes       # Cookbook module
 ├── colognes      # Cologne collection module
 ├── photos        # Uploaded photos
+├── goals         # Yearly goals and bingo card
 └── project       # Projects, tasks, and labels
 ```
 
@@ -166,6 +167,17 @@ People and contacts for the command center. Always requires a login. Records def
 | PUT, DELETE | `/api/household/contacts/{id}` | Replace or delete a contact |
 
 PUT is a full replacement: omitted fields are cleared.
+
+## Goals (`/api/goals`)
+
+Yearly goals and their squares on a 5x5 bingo card (24 goals and a free middle square). Always requires a login. People only ever see their own, OWNER included.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/goals?year=2027` | List goals |
+| POST | `/api/goals` | Add goals (**year**, **titles** required); each gets a random empty square |
+| POST | `/api/goals/shuffle?year=2027` | Deal a new card |
+| PUT, DELETE | `/api/goals/{id}` | Update (**title**, **done** required) or delete a goal |
 
 ## Roles
 
